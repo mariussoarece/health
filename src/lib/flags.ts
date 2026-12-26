@@ -1,0 +1,61 @@
+import { vitalValue } from './schema';
+import type { Day } from './types';
+
+/** Findings that conventional medicine says should not wait for a traditional reading. */
+export type Flag = { urgent: boolean; title: string; text: string };
+
+export function readFlags(day: Day): Flag[] {
+  const flags: Flag[] = [];
+  const now = (title: string, text: string) => flags.push({ urgent: true, title, text });
+  const soon = (title: string, text: string) => flags.push({ urgent: false, title, text });
+  const v = (id: Parameters<typeof vitalValue>[1]) => vitalValue(day, id);
+
+  const sys = v('systolic') ?? 0, dia = v('diastolic') ?? 0;
+  if (sys > 180 || dia > 120)
+    now('Very high blood pressure', 'Wait a minute and measure again. If it is still this high, contact a doctor today. Call emergency services now if you also have chest or back pain, shortness of breath, numbness, weakness, a change in vision or trouble speaking (American Heart Association).');
+  else if (sys >= 140 || dia >= 90)
+    soon('High blood pressure', 'This is in the American Heart Association’s stage 2 range. One reading is not a diagnosis; repeat it on other days and show the numbers to a doctor.');
+  else if (sys >= 130 || dia >= 80)
+    soon('Blood pressure above normal', 'This is in the American Heart Association’s stage 1 range. Measure on several calm mornings. If it stays here, take the numbers to a doctor.');
+
+  const ox = v('oxygen');
+  if (ox !== undefined && ox < 90) now('Low oxygen', 'Check the sensor and measure again. If it stays below 90%, or you feel short of breath, get medical help now.');
+  else if (ox !== undefined && ox < 95) soon('Oxygen below the usual range', 'Warm your hand, sit still and measure again. If it keeps reading below 95%, ask a doctor. Some lung conditions and high altitude have their own targets.');
+
+  const glu = v('glucose');
+  if (glu !== undefined && glu < 54) now('Very low glucose', 'Take fast-acting sugar now and recheck in 15 minutes. Get emergency help if you are confused, drowsy or cannot swallow safely.');
+  else if (glu !== undefined && glu < 70) now('Low glucose', 'Take fast-acting sugar such as juice, and recheck in 15 minutes. If you use insulin or diabetes tablets, tell your doctor.');
+  else if (glu !== undefined && glu >= 250) now('Very high glucose', 'Contact a doctor today. Get emergency help if you are also vomiting, very thirsty, breathing fast or confused.');
+  else if (glu !== undefined && glu >= 126) soon('Fasting glucose in the diabetes range', '126 mg/dL or more after fasting needs a repeat test at a lab to confirm (American Diabetes Association). Book one.');
+  else if (glu !== undefined && glu >= 100) soon('Fasting glucose a little high', '100 to 125 mg/dL after fasting is what the American Diabetes Association calls the prediabetes range. If you see it more than once, ask a doctor for a lab test.');
+
+  const temp = v('temperature');
+  if (temp !== undefined && temp >= 39.4) now('High fever', 'Contact a doctor today. Get urgent help with a stiff neck, confusion, trouble breathing, a severe headache or a new rash.');
+  else if (temp !== undefined && temp >= 38) soon('Fever', 'Rest and drink. See a doctor if it lasts more than three days or you feel much worse.');
+  else if (temp !== undefined && temp < 35) now('Very low temperature', 'Measure again. If it is really below 35 °C, that is hypothermia: warm up and get medical help now.');
+
+  const hr = v('heartRate'), br = v('breathing');
+  if (hr !== undefined && hr > 120) now('Fast resting heart rate', 'Rest and measure again. If it stays above 120, contact a doctor today. Call emergency services with chest pain, fainting or shortness of breath.');
+  else if (hr !== undefined && hr < 40) now('Very slow heart rate', 'Measure again. If it stays below 40 and is not normal for you, contact a doctor today; call emergency services if you feel faint or have chest pain.');
+  if (br !== undefined && (br >= 25 || br < 8)) now('Unusual breathing rate', 'Count again while sitting quietly. If it is still like this, or breathing is hard work, get medical help now.');
+
+  const urine = new Set(day.urine.map((u) => u.color)), stool = new Set(day.stool.map((s) => s.color));
+  if (stool.has('black')) now('Black stool', 'This can be bleeding higher up in the gut. Iron tablets and bismuth also do it. If you take neither, contact a doctor today, and go to emergency care if you feel faint or vomit blood.');
+  if (stool.has('red')) now('Red stool', 'This can be blood, though beetroot can look the same. Contact a doctor, and go to emergency care if there is a lot of blood or you feel faint.');
+  if (stool.has('pale')) soon('Pale or clay-colored stool', 'This can mean bile is not reaching the gut. If it happens again, or your eyes or skin look yellow, see a doctor promptly.');
+  if (urine.has('red')) soon('Pink or red urine', 'Beetroot can cause it, and so can infection, stones or bleeding. See a doctor soon unless food clearly explains it.');
+  if (urine.has('brown')) soon('Brown urine', 'Drink water. If it stays brown, see a doctor soon, and the same day if you also have yellow eyes or strong muscle pain.');
+  if (day.choices.eyeWhites === 'yellowish' || day.choices.skin === 'yellowish')
+    now('Yellow eyes or skin', 'This can be jaundice, which needs a doctor. Contact one today.');
+
+  const lump = Object.values(day.abdomen).includes('lump'), belly = Object.values(day.abdomen).includes('painful');
+  if (lump) soon('A lump in the abdomen', 'Have a doctor examine it. Go today if it hurts, is hard or cannot be pushed back.');
+  if (belly) soon('Abdominal pain', 'Get emergency care if it is severe, came on suddenly, or comes with fever, vomiting, a rigid belly or blood.');
+  if (day.pain.chest) now('Chest pain', 'If it is new, feels like pressure or tightness, spreads to the arm, jaw or back, or comes with sweating or shortness of breath, call emergency services now. Otherwise ask a doctor about it.');
+  if (day.pain.head >= 8) now('Severe headache', 'Get emergency care if it came on suddenly, is the worst you have had, or comes with fever, a stiff neck, weakness or trouble speaking.');
+
+  if (day.scales.happiness <= 2 || (day.scales.happiness <= 3 && day.scales.stress >= 8))
+    soon('A hard day', 'You logged very low happiness. Tell someone you trust how today was. If it goes on for two weeks, talk to a doctor. If you ever feel unsafe, call emergency services or a crisis line right away.');
+
+  return flags.sort((a, b) => Number(b.urgent) - Number(a.urgent));
+}

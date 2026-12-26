@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "Health",
+    "slug": "health",
+    "scheme": "health",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.mariussoarece.health",
+      "supportsTablet": true,
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "com.mariussoarece.health",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#27366F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.health.READ_HEART_RATE",
+        "android.permission.health.READ_RESTING_HEART_RATE",
+        "android.permission.health.READ_BLOOD_PRESSURE",
+        "android.permission.health.READ_RESPIRATORY_RATE",
+        "android.permission.health.READ_BODY_TEMPERATURE",
+        "android.permission.health.READ_OXYGEN_SATURATION",
+        "android.permission.health.READ_BLOOD_GLUCOSE",
+        "android.permission.health.READ_SLEEP"
+      ]
+    },
+    "web": { "favicon": "./assets/favicon.png", "bundler": "metro", "output": "single" },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      ["expo-build-properties", { "android": { "minSdkVersion": 26 } }],
+      ["expo-notifications", { "color": "#27366F", "enableRemoteNotifications": false }],
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "Health reads your watch measurements (heart rate, blood pressure, breathing, temperature, oxygen, glucose, waist and sleep) to fill in your daily log.",
+          "NSHealthUpdateUsageDescription": false,
+          "background": false
+        }
+      ],
+      "react-native-health-connect"
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}

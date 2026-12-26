@@ -1,0 +1,44 @@
+export type SectionId =
+  | 'food' | 'elimination' | 'externals' | 'internals' | 'mental' | 'physical' | 'vitals';
+
+export type VitalId =
+  | 'heartRate' | 'systolic' | 'diastolic' | 'breathing' | 'temperature'
+  | 'oxygen' | 'glucose' | 'waist' | 'sleep';
+
+export type OrganId =
+  | 'brain' | 'lungs' | 'heart' | 'liver' | 'stomach' | 'spleen' | 'pancreas'
+  | 'kidneys' | 'smallIntestine' | 'largeIntestine' | 'bladder';
+
+export type TraditionId = 'ayurveda' | 'chinese' | 'unani' | 'japanese';
+
+export type FoodEntry = { minute: number; text: string };
+export type UrineEntry = { id: string; time: string; color?: string };
+export type StoolEntry = { id: string; time: string; type?: number; color?: string };
+
+export type Day = {
+  /** Keyed by hour, "0" to "23". */
+  food: Record<string, FoodEntry>;
+  urine: UrineEntry[];
+  stool: StoolEntry[];
+  /** One picked option per field id. */
+  choices: Record<string, string>;
+  /** 1–10 per field id. */
+  scales: Record<string, number>;
+  cravings: string[];
+  abdomen: Record<string, string>;
+  /** 1–10 per body area. */
+  pain: Record<string, number>;
+  /** Typed by the person. Always wins over the watch. */
+  manual: Partial<Record<VitalId, number>>;
+  /** Read from Apple Health / Health Connect. */
+  watch: Partial<Record<VitalId, WatchReading>>;
+};
+
+export type WatchReading = { value: number; fromWatch: boolean };
+
+export type Settings = { heightCm?: number; watchConnected: boolean; messageOn: boolean };
+
+export const emptyDay = (): Day => ({
+  food: {}, urine: [], stool: [], choices: {}, scales: {}, cravings: [],
+  abdomen: {}, pain: {}, manual: {}, watch: {},
+});

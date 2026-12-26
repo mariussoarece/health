@@ -1,1 +1,51 @@
-# health
+# Health
+
+A daily health log for iPhone and Android. You fill in what you notice during the day; at 21:00 a message opens the day's report.
+
+Built with Expo (React Native) and TypeScript, one codebase for both phones. All data stays on the phone.
+
+## Run it on your phone
+
+It reads Apple Health and Health Connect, so it needs its own build. Expo Go will not work.
+
+```sh
+npm install
+npx expo run:ios --device      # Mac with Xcode; choose your signing team when asked
+npx expo run:android --device  # Android Studio installed, USB debugging on
+```
+
+Without Xcode or Android Studio: `npx eas-cli@latest build --profile preview`.
+
+`npm run web` shows the screens in a browser, without the watch and the message.
+
+```sh
+npm test            # report rules, ranges, dates
+npm run typecheck
+```
+
+## Where things are
+
+| Path | What it does |
+| --- | --- |
+| `src/lib/schema.ts` | Every question, option and typical range |
+| `src/lib/signs.ts` | Which answer counts as a sign, which organs it links to, how each tradition reads it |
+| `src/lib/patterns.ts` | The text for Ayurveda, Chinese medicine, Unani and Kampo |
+| `src/lib/flags.ts` | Findings that need a doctor, whatever the traditions say |
+| `src/lib/report.ts` | Puts the report together |
+| `src/watch/` | Apple Health (iOS) and Health Connect (Android) |
+| `src/reminder/` | The 21:00 message |
+| `src/components/BodyMap.tsx` | The body outline and organs |
+
+## How the report decides
+
+- An organ turns red at a total weight of 2: one strong sign, or two weaker ones.
+- Each tradition shows the pattern with the most signs, and a second one if at least two signs support it.
+- Typed values win over watch values. Clearing a typed value brings the watch value back.
+- Glucose is taken from the phone only when it is marked as fasting (Android) or before a meal in the morning (iPhone).
+
+The sign tables in `signs.ts` are a simplified reading of each tradition and have not been reviewed by practitioners or doctors. Have them reviewed before giving the app to other people.
+
+## Before publishing in the stores
+
+- Google Play asks for a Health Connect declaration and a privacy policy; Apple asks for a privacy policy for apps that use HealthKit.
+- `com.mariussoarece.health` in `app.json` is the app's permanent id. Change it before the first upload if you want another.
