@@ -34,7 +34,7 @@ export function Button({ label, onPress, quiet, danger, disabled }: { label: str
 }
 
 /** Tap to pick, tap again to clear. */
-export function Chips({ options, value, onPick }: { options: Option[]; value?: string | string[]; onPick: (id: string) => void }) {
+export function Chips({ options, value, onPick, onPage }: { options: Option[]; value?: string | string[]; onPage?: boolean; onPick: (id: string) => void }) {
   const many = Array.isArray(value);
   return (
     <View style={s.chips}>
@@ -42,9 +42,25 @@ export function Chips({ options, value, onPick }: { options: Option[]; value?: s
         const on = many ? value.includes(x.id) : value === x.id;
         return (
           <Pressable key={x.id} onPress={() => onPick(x.id)} accessibilityRole={many ? 'checkbox' : 'radio'} accessibilityState={{ checked: on }}
-            accessibilityLabel={x.label} style={({ pressed }) => [s.chip, on && s.chipOn, pressed && { opacity: 0.7 }]}>
+            accessibilityLabel={x.label} style={({ pressed }) => [s.chip, onPage && { backgroundColor: C.surface }, on && s.chipOn, pressed && { opacity: 0.7 }]}>
             {x.swatch && <View style={[s.swatch, { backgroundColor: x.swatch }]} />}
             <T style={on && { fontFamily: F.bold }}>{x.label}</T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Switches between two or three views of a page; one is always on. */
+export function Switcher({ options, value, onPick }: { options: Option[]; value: string; onPick: (id: string) => void }) {
+  return (
+    <View style={s.switcher} accessibilityRole="tablist">
+      {options.map((x) => {
+        const on = x.id === value;
+        return (
+          <Pressable key={x.id} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: on }} onPress={() => onPick(x.id)} style={[s.view, on && { backgroundColor: C.indigo }]}>
+            <T style={{ fontFamily: F.bold, color: on ? '#fff' : C.indigo, textAlign: 'center' }}>{x.label}</T>
           </Pressable>
         );
       })}
@@ -94,6 +110,8 @@ export const s = StyleSheet.create({
   panel: { backgroundColor: C.surface, borderRadius: 14, paddingHorizontal: 16 },
   field: { paddingVertical: 16, gap: 11 },
   divided: { borderTopWidth: 1, borderTopColor: C.line },
+  switcher: { flexDirection: 'row', backgroundColor: C.wash, borderRadius: 24, padding: 3 },
+  view: { flexGrow: 1, minHeight: 42, paddingHorizontal: 14, borderRadius: 21, justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.bg },
   chipOn: { backgroundColor: C.turmeric },

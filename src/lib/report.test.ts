@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { moveClock, shift, isDayKey } from './dates';
 import { PATTERNS } from './patterns';
 import { buildReport } from './report';
+import { journal } from './journal';
 import { FIELDS, hasEntries } from './schema';
 import { CHOICE_RULES } from './signs';
 import { emptyDay, type Day, type Settings } from './types';
@@ -108,6 +109,12 @@ describe('dates and times', () => {
     expect(full.slice(1).every((m) => m.kind === 'fill')).toBe(true);
     expect(new Set(full.map((m) => m.dayKey)).size).toBe(DAYS_AHEAD);
     expect(late[0].dayKey).toBe('2026-12-27');
+  });
+  it('collects written days, newest first, and skips blank ones', () => {
+    expect(journal([
+      ['2026-12-24', day({ notes: { majorThings: 'Moved house' } })], ['2026-12-25', emptyDay()],
+      ['2026-12-26', day({ notes: { gracefulThought: ' Calm sea ' } })],
+    ])).toEqual([{ key: '2026-12-26', grateful: 'Calm sea', major: undefined }, { key: '2026-12-24', grateful: undefined, major: 'Moved house' }]);
   });
   it('a written thought counts as an entry', () => {
     expect(hasEntries(day({ notes: { gracefulThought: 'Sea at sunrise' } }))).toBe(true);

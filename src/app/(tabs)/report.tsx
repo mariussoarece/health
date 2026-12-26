@@ -4,8 +4,9 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BodyMap } from '../../components/BodyMap';
 import { DayPicker } from '../../components/DayPicker';
+import { Journal } from '../../components/Journal';
 import { RangeGraph } from '../../components/RangeGraph';
-import { Button, C, Panel, T, s } from '../../components/ui';
+import { Button, C, Panel, Switcher, T, s } from '../../components/ui';
 import { isDayKey } from '../../lib/dates';
 import { ORGANS } from '../../lib/patterns';
 import { buildReport } from '../../lib/report';
@@ -14,9 +15,11 @@ import { useDay, useSettings, useToday } from '../../lib/store';
 const list = (words: string[]) => words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
 const capital = (t: string) => t[0].toUpperCase() + t.slice(1);
 
+const VIEWS = [{ id: 'health', label: 'Health' }, { id: 'thoughts', label: 'Grateful and major things' }];
+
 export default function ReportScreen() {
   const today = useToday();
-  const params = useLocalSearchParams<{ day?: string }>();
+  const params = useLocalSearchParams<{ day?: string; view?: string }>();
   const [picked, setPicked] = useState<string>();
   useEffect(() => { if (isDayKey(params.day)) setPicked(params.day === today ? undefined : params.day); }, [params.day]);
   const key = picked ?? today;
@@ -25,9 +28,18 @@ export default function ReportScreen() {
   const r = useMemo(() => buildReport(day, settings), [day, settings]);
   const change = (k: string) => { setPicked(k === today ? undefined : k); router.setParams({ day: k }); };
 
+  const written = params.view === 'thoughts';
+  const views = <Switcher options={VIEWS} value={written ? 'thoughts' : 'health'} onPick={(view) => router.setParams({ view })} />;
+
+  if (written) return (
+    <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={[s.page, { gap: 20 }]}>{views}<Journal /></ScrollView>
+    </SafeAreaView>
+  );
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={[s.page, { gap: 28 }]}>
+        {views}
         <DayPicker day={key} today={today} onChange={change} />
         {r.empty ? (
           <Panel style={{ paddingVertical: 20, gap: 14 }}>

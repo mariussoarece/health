@@ -39,7 +39,8 @@ export const FIELDS: Partial<Record<SectionId, Field[]>> = {
   ],
   mental: [
     { kind: 'text', id: 'majorThings', label: 'Major things that happened today', placeholder: 'What marked your day?' },
-    { kind: 'text', id: 'gracefulThought', label: 'Today’s graceful thought', placeholder: 'One good thought to keep from today' },
+    // The id keeps its first spelling so thoughts already saved on a phone stay readable.
+    { kind: 'text', id: 'gracefulThought', label: 'Today’s grateful thought', placeholder: 'What are you grateful for today?' },
     { kind: 'scale', id: 'brainFog', label: 'Brain fog', low: 'Clear', high: 'Very foggy' },
     { kind: 'scale', id: 'stress', label: 'Stress', low: 'Calm', high: 'Very stressed' },
     { kind: 'scale', id: 'happiness', label: 'Happiness', low: 'Low', high: 'Very happy' },

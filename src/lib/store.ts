@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { planMessage } from '../reminder';
 import * as watch from '../watch';
 import { dayKey } from './dates';
+import { journal } from './journal';
 import { hasEntries } from './schema';
 import { emptyDay, type Day, type Settings } from './types';
 
@@ -15,7 +16,8 @@ let ready = false, today = dayKey(new Date());
 let saveFailed = false;
 
 const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
+let version = 0;
+const emit = () => { version++; listeners.forEach((l) => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
 const parse = <T extends object>(text: string | null, base: T): T => {
@@ -90,6 +92,10 @@ export async function connectWatch() {
 export const useReady = () => useSyncExternalStore(subscribe, () => ready, () => false);
 export const useToday = () => useSyncExternalStore(subscribe, () => today, () => today);
 export const useSettings = () => useSyncExternalStore(subscribe, () => settings, () => settings);
+export function useJournal() {
+  const v = useSyncExternalStore(subscribe, () => version, () => version);
+  return useMemo(() => journal(days), [v]);
+}
 export const useSaveFailed = () => useSyncExternalStore(subscribe, () => saveFailed, () => false);
 export function useDay(key: string) {
   const day = useSyncExternalStore(subscribe, () => getDay(key), () => EMPTY);

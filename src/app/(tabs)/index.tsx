@@ -51,7 +51,7 @@ export default function Log() {
             <Button label="Allow the 21:00 message" onPress={async () => { setPermission(await askPermission()); refresh(); }} />
           </Panel>
         )}
-        <Button quiet disabled={!some} label={some ? 'See the report so far' : 'Log something to get a report'} onPress={() => router.navigate({ pathname: '/report', params: { day: key } })} />
+        <Button quiet disabled={!some} label={some ? 'See the report so far' : 'Log something to get a report'} onPress={() => router.navigate({ pathname: '/report', params: { day: key, view: 'health' } })} />
       </ScrollView>
     </SafeAreaView>
   );

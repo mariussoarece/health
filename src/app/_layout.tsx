@@ -15,7 +15,7 @@ import type { MessageKind } from '../reminder/when';
 /** Mounted only when the screens exist, so a tap that starts the app still has somewhere to go. */
 function MessageTap() {
   useMessageTap(useCallback((day: string, kind: MessageKind) =>
-    router.navigate({ pathname: kind === 'report' ? '/report' : '/', params: { day } }), []));
+    router.navigate({ pathname: kind === 'report' ? '/report' : '/', params: { day, view: 'health' } }), []));
   return null;
 }
 
