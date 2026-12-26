@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { moveClock, shift, isDayKey } from './dates';
 import { PATTERNS } from './patterns';
 import { buildReport } from './report';
+import { doshaOf } from './dosha';
 import { journal } from './journal';
 import { FIELDS, hasEntries } from './schema';
 import { CHOICE_RULES } from './signs';
@@ -115,6 +116,13 @@ describe('dates and times', () => {
       ['2026-12-24', day({ notes: { majorThings: 'Moved house' } })], ['2026-12-25', emptyDay()],
       ['2026-12-26', day({ notes: { gracefulThought: ' Calm sea ' } })],
     ])).toEqual([{ key: '2026-12-26', grateful: 'Calm sea', major: undefined }, { key: '2026-12-24', grateful: undefined, major: 'Moved house' }]);
+  });
+  it('reads the dosha from height and weight, and needs both', () => {
+    const at = (weightKg?: number, heightCm: number | undefined = 200) => doshaOf({ heightCm, weightKg });
+    expect(at()).toBeUndefined(); expect(doshaOf({ weightKg: 70 })).toBeUndefined();
+    // At 200 cm the ratio is weight / 4, so these sit exactly on the limits.
+    expect([73.9, 74, 80, 92, 100].map((w) => at(w)!.name)).toEqual(['Vata', 'Vata-Pitta', 'Pitta', 'Pitta-Kapha', 'Kapha']);
+    expect([73.9, 74, 119.9, 120].map((w) => !!at(w)!.note)).toEqual([true, false, false, true]);
   });
   it('a written thought counts as an entry', () => {
     expect(hasEntries(day({ notes: { gracefulThought: 'Sea at sunrise' } }))).toBe(true);

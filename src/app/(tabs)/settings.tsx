@@ -3,6 +3,7 @@ import { Linking, ScrollView, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NumberInput } from '../../components/Sections';
 import { Button, C, Panel, T, s } from '../../components/ui';
+import { doshaOf } from '../../lib/dosha';
 import { connectWatch, eraseAll, refresh, updateSettings, useSettings } from '../../lib/store';
 import { askPermission, getPermission, type Permission } from '../../reminder';
 import * as watch from '../../watch';
@@ -12,6 +13,7 @@ export default function SettingsScreen() {
   const [permission, setPermission] = useState<Permission>(), [can, setCan] = useState(false);
   const [failed, setFailed] = useState(false), [sure, setSure] = useState(false);
   useEffect(() => { getPermission().then(setPermission, () => {}); watch.available().then(setCan, () => {}); }, []);
+  const dosha = doshaOf(settings);
   const row = { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 } as const;
   const track = { true: C.indigo, false: C.line };
 
@@ -46,10 +48,26 @@ export default function SettingsScreen() {
               else { setFailed(false); updateSettings({ watchConnected: false }); }
             }} />
           </View>
-          <View style={[row, s.divided]}>
-            <View style={{ flex: 1 }}><T v="label">Your height</T><T v="small">Used to judge your waist.</T></View>
+        </Panel>
+        <Panel>
+          <View style={row}>
+            <View style={{ flex: 1 }}><T v="label">Your height</T><T v="small">Also used to judge your waist.</T></View>
             <NumberInput label="Your height, cm" accept={[100, 230]} value={settings.heightCm} onSave={(heightCm) => updateSettings({ heightCm })} />
-            <T v="small">cm</T>
+            <T v="small" style={{ width: 22 }}>cm</T>
+          </View>
+          <View style={[row, s.divided]}>
+            <View style={{ flex: 1 }}><T v="label">Your weight</T></View>
+            <NumberInput label="Your weight, kg" accept={[25, 300]} value={settings.weightKg} onSave={(weightKg) => updateSettings({ weightKg })} />
+            <T v="small" style={{ width: 22 }}>kg</T>
+          </View>
+          <View style={[s.divided, { paddingVertical: 16, gap: 6 }]}>
+            <T v="label">Your dosha by build</T>
+            {dosha ? (<>
+              <T v="title" style={{ color: C.indigo }}>{dosha.name}</T>
+              <T>Your height and weight suggest {dosha.build}. {dosha.meaning}</T>
+              {dosha.note && <T>{dosha.note}</T>}
+              <T v="small">Build is only one sign. An Ayurvedic practitioner also looks at skin, digestion, sleep, pulse and temperament, so your full constitution can differ.</T>
+            </>) : <T v="small">Fill in your height and weight to see it.</T>}
           </View>
         </Panel>
         <Panel style={{ paddingVertical: 16, gap: 10 }}>

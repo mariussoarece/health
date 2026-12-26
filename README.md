@@ -32,6 +32,7 @@ npm run typecheck
 | `src/lib/patterns.ts` | The text for Ayurveda, Chinese medicine, Unani and Kampo |
 | `src/lib/flags.ts` | Findings that need a doctor, whatever the traditions say |
 | `src/lib/report.ts` | Puts the report together |
+| `src/lib/dosha.ts` | The dosha suggested by height and weight, and its limits |
 | `src/lib/journal.ts` | The second report: grateful thoughts and major things, all days |
 | `src/watch/` | Apple Health (iOS) and Health Connect (Android) |
 | `src/reminder/` | The 21:00 message |
