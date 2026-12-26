@@ -147,3 +147,13 @@ describe('planning on the phone', () => {
     vi.useRealTimers();
   });
 });
+
+describe('watch code in Expo Go', () => {
+  it.each(['ios', 'android'])('%s never loads the health library there', async (platform) => {
+    vi.resetModules();
+    vi.doMock('expo', () => ({ isRunningInExpoGo: () => true }));
+    const watch = platform === 'ios' ? await import('../watch/index.ios') : await import('../watch/index.android');
+    expect([await watch.available(), await watch.connect(), await watch.read('2026-12-27')]).toEqual([false, false, {}]);
+    vi.doUnmock('expo');
+  });
+});

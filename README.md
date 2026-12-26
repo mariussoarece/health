@@ -6,7 +6,7 @@ Built with Expo (React Native) and TypeScript, one codebase for both phones. All
 
 ## Run it on your phone
 
-It reads Apple Health and Health Connect, so it needs its own build. Expo Go will not work.
+For a quick look, `npx expo start --go` opens it in Expo Go, without the watch and only while the computer is running. Reading Apple Health or Health Connect needs the app's own build:
 
 ```sh
 npm install
