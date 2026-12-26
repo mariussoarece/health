@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { moveClock, shift, isDayKey } from './dates';
 import { PATTERNS } from './patterns';
 import { buildReport } from './report';
@@ -6,7 +6,19 @@ import { FIELDS, hasEntries } from './schema';
 import { CHOICE_RULES } from './signs';
 import { emptyDay, type Day, type Settings } from './types';
 import { unionHours } from '../watch/sleep';
-import { nextMessageDate } from '../reminder/when';
+import { DAYS_AHEAD, planEvenings } from '../reminder/when';
+
+const box = vi.hoisted(() => Object.assign(new Map<string, string>(), { calls: 0 }));
+vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
+vi.mock('expo-notifications', () => ({
+  setNotificationHandler: () => {}, SchedulableTriggerInputTypes: { DATE: 'date' },
+  getPermissionsAsync: async () => ({ granted: true, canAskAgain: true }),
+  cancelAllScheduledNotificationsAsync: async () => box.clear(),
+  cancelScheduledNotificationAsync: async (id: string) => { box.delete(id); },
+  scheduleNotificationAsync: async (n: { identifier: string; content: { data: { kind: string } } }) => {
+    box.calls++; box.set(n.identifier, n.content.data.kind);
+  },
+}));
 
 const settings: Settings = { heightCm: 180, watchConnected: false, messageOn: true };
 const day = (d: Partial<Day>): Day => ({ ...emptyDay(), ...d });
@@ -88,10 +100,35 @@ describe('dates and times', () => {
     const t = (h: number) => new Date(2026, 0, 1, h);
     expect(unionHours([[t(0), t(4)], [t(3), t(6)], [t(7), t(8)]])).toBe(7);
   });
-  it('sends the message at 21:00 today, once, and only when there is something to report', () => {
+  it('plans one message every evening: the report if today has entries, otherwise a reminder', () => {
     const now = new Date(2026, 11, 26, 14);
-    expect(nextMessageDate(true, now)).toEqual(new Date(2026, 11, 26, 21));
-    expect(nextMessageDate(false, now)).toBeUndefined();
-    expect(nextMessageDate(true, new Date(2026, 11, 26, 21))).toBeUndefined();
+    const full = planEvenings(true, now), blank = planEvenings(false, now), late = planEvenings(true, new Date(2026, 11, 26, 21));
+    expect(full[0]).toEqual({ dayKey: '2026-12-26', date: new Date(2026, 11, 26, 21), kind: 'report' });
+    expect(blank[0].kind).toBe('fill');
+    expect(full.slice(1).every((m) => m.kind === 'fill')).toBe(true);
+    expect(new Set(full.map((m) => m.dayKey)).size).toBe(DAYS_AHEAD);
+    expect(late[0].dayKey).toBe('2026-12-27');
+  });
+  it('a written thought counts as an entry', () => {
+    expect(hasEntries(day({ notes: { gracefulThought: 'Sea at sunrise' } }))).toBe(true);
+  });
+});
+
+/** Runs the real phone code against a stand-in for the notification system. */
+describe('planning on the phone', () => {
+  it('keeps one message per evening, switches tonight, and clears when turned off', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 26, 14), toFake: ['Date'] });
+    const { planMessage } = await import('../reminder/index.native');
+    await planMessage(true, false);
+    expect(box.size).toBe(DAYS_AHEAD); expect(box.get('evening-2026-12-26')).toBe('fill');
+    box.calls = 0;
+    await Promise.all([planMessage(true, true), planMessage(true, true)]);
+    expect(box.size).toBe(DAYS_AHEAD); expect(box.get('evening-2026-12-26')).toBe('report'); expect(box.calls).toBe(1);
+    vi.setSystemTime(new Date(2026, 11, 27, 8));
+    await planMessage(true, false);
+    expect(box.get('evening-2026-12-27')).toBe('fill'); expect(box.size).toBe(DAYS_AHEAD);
+    await planMessage(false, true);
+    expect(box.size).toBe(0);
+    vi.useRealTimers();
   });
 });

@@ -24,6 +24,8 @@ export type Day = {
   choices: Record<string, string>;
   /** 1–10 per field id. */
   scales: Record<string, number>;
+  /** Free text per field id. Blank ones are not stored. */
+  notes: Record<string, string>;
   cravings: string[];
   abdomen: Record<string, string>;
   /** 1–10 per body area. */
@@ -39,6 +41,6 @@ export type WatchReading = { value: number; fromWatch: boolean };
 export type Settings = { heightCm?: number; watchConnected: boolean; messageOn: boolean };
 
 export const emptyDay = (): Day => ({
-  food: {}, urine: [], stool: [], choices: {}, scales: {}, cravings: [],
+  food: {}, urine: [], stool: [], choices: {}, scales: {}, notes: {}, cravings: [],
   abdomen: {}, pain: {}, manual: {}, watch: {},
 });

@@ -10,10 +10,12 @@ import { View } from 'react-native';
 import { C, F } from '../components/ui';
 import { start, useReady } from '../lib/store';
 import { useMessageTap } from '../reminder';
+import type { MessageKind } from '../reminder/when';
 
 /** Mounted only when the screens exist, so a tap that starts the app still has somewhere to go. */
 function MessageTap() {
-  useMessageTap(useCallback((day: string) => router.navigate({ pathname: '/report', params: { day } }), []));
+  useMessageTap(useCallback((day: string, kind: MessageKind) =>
+    router.navigate({ pathname: kind === 'report' ? '/report' : '/', params: { day } }), []));
   return null;
 }
 

@@ -72,7 +72,7 @@ export default function ReportScreen() {
             {r.measures.length ? (<>
               <T v="small">The shaded part is the typical range for a resting adult. Tap a row to see the last 14 days.</T>
               <Panel><RangeGraph key={key} measures={r.measures} day={key} /></Panel>
-            </>) : <T>Fill in Vitals or Mental and your numbers appear here as a graph.</T>}
+            </>) : <T>Fill in Vitals or Thoughts and your numbers appear here as a graph.</T>}
           </View>
 
           <View style={{ gap: 12 }}>

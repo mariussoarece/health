@@ -4,6 +4,7 @@ export type Option = { id: string; label: string; swatch?: string };
 export type Field =
   | { kind: 'choice'; id: string; label: string; options: Option[] }
   | { kind: 'scale'; id: string; label: string; low: string; high: string }
+  | { kind: 'text'; id: string; label: string; placeholder: string }
   | { kind: 'cravings'; id: string; label: string; options: Option[] };
 
 const o = (id: string, label: string, swatch?: string): Option => ({ id, label, swatch });
@@ -14,7 +15,7 @@ export const SECTIONS: { id: SectionId; title: string; hint: string }[] = [
   { id: 'elimination', title: 'Elimination', hint: 'Urine and stool' },
   { id: 'externals', title: 'Externals', hint: 'Lips, skin, tongue, eyes, voice pitch' },
   { id: 'internals', title: 'Internals', hint: 'Throat, nose, whites of the eyes' },
-  { id: 'mental', title: 'Mental', hint: 'Fog, stress, happiness, energy, cravings' },
+  { id: 'mental', title: 'Thoughts', hint: 'Your day in words, mood, energy, cravings' },
   { id: 'physical', title: 'Physical', hint: 'Abdomen and pain' },
   { id: 'vitals', title: 'Vitals', hint: 'From your watch, or typed in' },
 ];
@@ -37,6 +38,8 @@ export const FIELDS: Partial<Record<SectionId, Field[]>> = {
     { kind: 'choice', id: 'darkCircles', label: 'Dark circles', options: yesNo },
   ],
   mental: [
+    { kind: 'text', id: 'majorThings', label: 'Major things that happened today', placeholder: 'What marked your day?' },
+    { kind: 'text', id: 'gracefulThought', label: 'Today’s graceful thought', placeholder: 'One good thought to keep from today' },
     { kind: 'scale', id: 'brainFog', label: 'Brain fog', low: 'Clear', high: 'Very foggy' },
     { kind: 'scale', id: 'stress', label: 'Stress', low: 'Calm', high: 'Very stressed' },
     { kind: 'scale', id: 'happiness', label: 'Happiness', low: 'Low', high: 'Very happy' },
@@ -129,7 +132,7 @@ export function progress(day: Day, id: SectionId): Progress {
   }
   const fields = FIELDS[id]!;
   const n = fields.filter((f) =>
-    f.kind === 'choice' ? day.choices[f.id] : f.kind === 'scale' ? day.scales[f.id] : day.cravings.length).length;
+    f.kind === 'choice' ? day.choices[f.id] : f.kind === 'scale' ? day.scales[f.id] : f.kind === 'text' ? day.notes[f.id] : day.cravings.length).length;
   return { done: n, total: fields.length, text: n ? `${n} of ${fields.length} filled` : '' };
 }
 

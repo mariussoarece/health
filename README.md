@@ -1,6 +1,6 @@
 # Health
 
-A daily health log for iPhone and Android. You fill in what you notice during the day; at 21:00 a message opens the day's report.
+A daily health log for iPhone and Android. You fill in what you notice during the day; every day at 21:00 a message opens the day's report, or the log if nothing was filled in yet.
 
 Built with Expo (React Native) and TypeScript, one codebase for both phones. All data stays on the phone.
 
@@ -38,6 +38,7 @@ npm run typecheck
 
 ## How the report decides
 
+- Messages are planned 60 days ahead and topped up each time the app is opened. After 60 days without opening it, they stop.
 - An organ turns red at a total weight of 2: one strong sign, or two weaker ones.
 - Each tradition shows the pattern with the most signs, and a second one if at least two signs support it.
 - Typed values win over watch values. Clearing a typed value brings the watch value back.

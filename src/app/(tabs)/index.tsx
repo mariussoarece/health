@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DayPicker } from '../../components/DayPicker';
 import { Button, C, Panel, T, s } from '../../components/ui';
+import { isDayKey } from '../../lib/dates';
 import { SECTIONS, hasEntries, progress } from '../../lib/schema';
 import { refresh, useDay, useSaveFailed, useSettings, useToday } from '../../lib/store';
 import { askPermission, getPermission, type Permission } from '../../reminder';
@@ -12,6 +13,9 @@ import { askPermission, getPermission, type Permission } from '../../reminder';
 export default function Log() {
   const today = useToday();
   const [picked, setPicked] = useState<string>();
+  const params = useLocalSearchParams<{ day?: string }>();
+  // A tapped message opens the day it was about, even the morning after.
+  useEffect(() => { if (isDayKey(params.day)) setPicked(params.day === today ? undefined : params.day); }, [params.day]);
   const key = picked ?? today;
   const [day] = useDay(key);
   const { messageOn } = useSettings();
@@ -23,7 +27,7 @@ export default function Log() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={s.page}>
-        <DayPicker day={key} today={today} onChange={(k) => setPicked(k === today ? undefined : k)} />
+        <DayPicker day={key} today={today} onChange={(k) => { setPicked(k === today ? undefined : k); router.setParams({ day: k }); }} />
         {failed && <Panel style={{ paddingVertical: 14, backgroundColor: C.redWash }}><T>Your last change could not be saved. Free some space on the phone, then change it again.</T></Panel>}
         <Panel>
           {SECTIONS.map((x, i) => {
@@ -43,7 +47,7 @@ export default function Log() {
         </Panel>
         {messageOn && permission === 'undetermined' && (
           <Panel style={{ paddingVertical: 16, gap: 12 }}>
-            <T>Fill in what you can during the day. At 21:00 a message tells you the report is ready.</T>
+            <T>Fill in what you can during the day. At 21:00 a message brings your report, or reminds you if the day is still empty.</T>
             <Button label="Allow the 21:00 message" onPress={async () => { setPermission(await askPermission()); refresh(); }} />
           </Panel>
         )}

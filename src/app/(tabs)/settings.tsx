@@ -23,7 +23,7 @@ export default function SettingsScreen() {
           <View style={row}>
             <View style={{ flex: 1 }}>
               <T v="label">Message at 21:00</T>
-              <T v="small">Sent on days you logged something.</T>
+              <T v="small">Every evening: your report, or a nudge if the day is still empty.</T>
             </View>
             <Switch accessibilityLabel="Message at 21:00" trackColor={track} thumbColor="#fff" value={settings.messageOn && permission === 'granted'} onValueChange={async (on) => {
               if (on && permission !== 'granted') setPermission(await askPermission().catch(() => 'denied' as const));

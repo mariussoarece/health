@@ -43,7 +43,7 @@ export function refresh() {
   replan();
   void syncWatch(today);
 }
-const replan = () => { planMessage(today, settings.messageOn && hasEntries(getDay(today))).catch(() => {}); };
+const replan = () => { planMessage(settings.messageOn, hasEntries(getDay(today))).catch(() => {}); };
 
 // Writes to one key are chained so the newest value always lands last.
 let writes: Promise<void> = Promise.resolve();

@@ -21,6 +21,9 @@ export function Questions({ id, day, update }: P & { id: SectionId }) {
         <FieldBlock key={f.id} label={f.label} first={i === 0}>
           {f.kind === 'scale' ? (
             <Scale label={f.label} low={f.low} high={f.high} value={day.scales[f.id]} onPick={(n) => update((d) => ({ scales: toggle(d.scales, f.id, n) }))} />
+          ) : f.kind === 'text' ? (
+            <TextInput multiline value={day.notes[f.id] ?? ''} accessibilityLabel={f.label} placeholder={f.placeholder} placeholderTextColor={C.soft} style={s.note}
+              onChangeText={(text) => update((d) => ({ notes: text.trim() ? { ...d.notes, [f.id]: text } : without(d.notes, f.id) }))} />
           ) : f.kind === 'cravings' ? (
             <Chips options={f.options} value={day.cravings} onPick={(c) => update((d) => ({ cravings: d.cravings.includes(c) ? d.cravings.filter((x) => x !== c) : [...d.cravings, c] }))} />
           ) : (
@@ -202,6 +205,7 @@ export function Vitals({ day, update }: P) {
 }
 
 const s = StyleSheet.create({
+  note: { minHeight: 96, borderRadius: 8, borderWidth: 1.5, borderColor: C.line, padding: 12, textAlignVertical: 'top', fontFamily: F.regular, fontSize: 18, lineHeight: 25, color: C.ink },
   divided: { borderTopWidth: 1, borderTopColor: C.line },
   entry: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(26,33,68,.28)' },
