@@ -5,6 +5,9 @@ import { buildReport } from './report';
 import { doshaOf } from './dosha';
 import { journal } from './journal';
 import { asDay, saveSection, wholeDay } from './records';
+import { drinkTotals, volume } from './drinks';
+import { recorded } from './recorded';
+import { drinkTrend, trends, vitalScore } from './trend';
 import { FIELDS, hasEntries } from './schema';
 import { CHOICE_RULES } from './signs';
 import { emptyDay, type Day, type Settings } from './types';
@@ -182,5 +185,49 @@ describe('saving many times a day', () => {
     expect(r.measures.map((m) => m.value)).toEqual([118, 76]);
     expect(r.flags.map((f) => f.title)).toEqual(['Very high blood pressure at 08:00']);
     expect(asDay(d.records[0]).manual.systolic).toBe(190);
+  });
+});
+
+describe('week graph and drinks', () => {
+  const week: Record<string, Day> = {
+    '2026-12-27': day({
+      scales: { stress: 10, happiness: 10, energyAfterEating: 1 }, choices: { throatMucus: 'little', stuffyNose: 'yes', darkCircles: 'no' },
+      urine: ['clear', 'dark', 'brown'].map((color) => ({ id: color, time: '08:00', color })), manual: { heartRate: 70, waist: 108 },
+      drinks: [['water', 500], ['water', 750], ['coffee', 100], ['alcohol', 330]].map(([kind, ml], i) => ({ id: `${i}`, hour: 9, kind: String(kind), ml: Number(ml) })),
+    }),
+    '2026-12-25': day({ records: [2, 4].map((stress, i) => ({ id: `${i}`, time: `0${i}:00`, section: 'mental' as const, values: { scales: { stress } } })) }),
+  };
+  const get = (k: string) => week[k] ?? emptyDay();
+  const lines = trends(get, '2026-12-27', settings);
+  const last = (id: string) => lines.find((l) => l.id === id)?.points[6]?.score;
+  it('scores from 0, fine, to 1, not fine', () => {
+    expect([last('stress'), last('happiness'), last('energyAfterEating')]).toEqual([1, 0, 1]);
+    expect([last('throatMucus'), last('stuffyNose'), last('darkCircles')]).toEqual([0.5, 1, 0]);
+    expect(last('urine')).toBeCloseTo(0.495); // clear and dark; brown is not on the scale
+    expect([last('heartRate'), last('waist')]).toEqual([0, 1]);
+    expect([vitalScore('oxygen', 95, settings), vitalScore('systolic', 200, settings), vitalScore('sleep', 5.5, settings)]).toEqual([0, 1, 0.5]);
+    expect(vitalScore('waist', 90, { ...settings, heightCm: undefined })).toBeUndefined();
+  });
+  it('marks a day red exactly when the list does', () => {
+    const point = (d: Partial<Day>) => trends(() => day(d), '2026-12-27', settings)[0].points[6]!.out;
+    expect([119, 120].map((systolic) => point({ manual: { systolic } }))).toEqual([false, true]);
+    expect([6, 7].map((stress) => point({ scales: { stress } }))).toEqual([false, true]);
+  });
+  it('averages several records in a day, leaves gaps, and skips what was never logged', () => {
+    const stress = lines.find((l) => l.id === 'stress')!;
+    expect(stress.points.map((p) => p?.text)).toEqual([undefined, undefined, undefined, undefined, '3', undefined, '10']);
+    expect(lines.some((l) => l.id === 'glucose')).toBe(false);
+  });
+  it('keeps two drink totals', () => {
+    expect(drinkTotals(get('2026-12-27'))).toEqual({ water: 1250, other: 430 });
+    expect(drinkTrend(get, '2026-12-27').map((d) => d.totals?.water)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, 1250]);
+    expect([volume(750), volume(1000), volume(1250)]).toEqual(['750 ml', '1 L', '1.25 L']);
+  });
+  it('lists what was recorded and marks what is outside the usual', () => {
+    const all = recorded(get('2026-12-27'), settings);
+    expect(all.map((x) => x.title)).toEqual(['Food & Hydration', 'Thoughts', 'Internals', 'Vitals', 'Bowel & Bladder']);
+    expect(all.flatMap((x) => x.items).filter((x) => x.out).map((x) => x.text)).toEqual([
+      'Stress 10/10', 'Energy after eating 1/10', 'Morning mucus in the throat: a little', 'Stuffy nose: yes', 'Waist 108 cm', '08:00 Urine, dark yellow', '08:00 Urine, brown',
+    ]);
   });
 });

@@ -1,16 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BodyMap } from '../../components/BodyMap';
 import { DayPicker } from '../../components/DayPicker';
 import { Journal } from '../../components/Journal';
-import { RangeGraph } from '../../components/RangeGraph';
-import { Button, C, Panel, Switcher, T, s } from '../../components/ui';
+import { DrinkGraph, WeekGraph } from '../../components/WeekGraph';
+import { Button, C, F, Panel, Switcher, T, s } from '../../components/ui';
 import { isDayKey } from '../../lib/dates';
 import { ORGANS } from '../../lib/patterns';
+import { recorded } from '../../lib/recorded';
 import { buildReport } from '../../lib/report';
-import { useDay, useSettings, useToday } from '../../lib/store';
+import { drinkTrend, trends } from '../../lib/trend';
+import { getDay, useDay, useSettings, useToday, useVersion } from '../../lib/store';
 
 const list = (words: string[]) => words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
 const capital = (t: string) => t[0].toUpperCase() + t.slice(1);
@@ -26,6 +28,11 @@ export default function ReportScreen() {
   const [day] = useDay(key);
   const settings = useSettings();
   const r = useMemo(() => buildReport(day, settings), [day, settings]);
+  const sections = useMemo(() => recorded(day, settings), [day, settings]);
+  // Editing an earlier day means leaving this tab, so coming back must read the week again.
+  const version = useVersion();
+  const lines = useMemo(() => trends(getDay, key, settings), [version, key, settings]);
+  const drinks = useMemo(() => drinkTrend(getDay, key), [version, key]);
   const change = (k: string) => { setPicked(k === today ? undefined : k); router.setParams({ day: k }); };
 
   const written = params.view === 'thoughts';
@@ -47,45 +54,16 @@ export default function ReportScreen() {
             <Button label="Go to the log" onPress={() => router.navigate('/')} />
           </Panel>
         ) : (<>
-          <View style={{ gap: 12 }}>
-            <T v="heading">What stands out</T>
-            {r.organs.length > 0 && <T v="label">Today’s signs gather mostly around your {list(r.organs.slice(0, 3).map((o) => ORGANS[o.id].toLowerCase()))}.</T>}
-            <T>{r.signs.length ? `${capital(list(r.signs.map((x) => x.label)))}.` : 'Everything you logged sits in its usual range.'}</T>
-            {r.flags.map((f) => (
-              <Panel key={f.title} style={{ paddingVertical: 14, gap: 4, backgroundColor: f.urgent ? C.redWash : C.surface }}>
-                <T v="label" style={f.urgent && { color: C.red }}>{f.urgent ? `Act on this: ${f.title.toLowerCase()}` : f.title}</T>
-                <T>{f.text}</T>
-              </Panel>
-            ))}
-          </View>
-
-          <View style={{ gap: 12 }}>
-            <T v="heading">How four traditions read it</T>
-            <T v="small">These are traditional interpretations, not a medical diagnosis. Do not start, stop or delay a treatment because of them.</T>
-            <Panel>
-              {r.traditions.map((t, i) => (
-                <View key={t.id} style={[{ paddingVertical: 16, gap: 8 }, i > 0 && s.divided]}>
-                  <T v="label" style={{ color: C.indigo }}>{t.name}</T>
-                  {t.patterns.length === 0 && <T>Nothing you logged points to a pattern. {t.idea}</T>}
-                  {t.patterns.map((p) => (
-                    <View key={p.name} style={{ gap: 3 }}>
-                      <T v="label">{p.name}{p.because.length === 1 ? ', a faint hint' : ''}</T>
-                      <T>{p.meaning} {p.advice}</T>
-                      <T v="small">Because of {list(p.because)}.</T>
-                    </View>
-                  ))}
-                </View>
+          {r.flags.some((f) => f.urgent) && (
+            <View style={{ gap: 12 }}>
+              {r.flags.filter((f) => f.urgent).map((f) => (
+                <Panel key={f.title} style={{ paddingVertical: 14, gap: 4, backgroundColor: C.redWash }}>
+                  <T v="label" style={{ color: C.red }}>Act on this: {f.title.toLowerCase()}</T>
+                  <T>{f.text}</T>
+                </Panel>
               ))}
-            </Panel>
-          </View>
-
-          <View style={{ gap: 12 }}>
-            <T v="heading">Your numbers</T>
-            {r.measures.length ? (<>
-              <T v="small">The shaded part is the typical range for a resting adult. Tap a row to see the last 14 days.</T>
-              <Panel><RangeGraph key={key} measures={r.measures} day={key} /></Panel>
-            </>) : <T>Fill in Vitals or Thoughts and your numbers appear here as a graph.</T>}
-          </View>
+            </View>
+          )}
 
           <View style={{ gap: 12 }}>
             <T v="heading">Your body today</T>
@@ -103,6 +81,66 @@ export default function ReportScreen() {
                 ))}
               </Panel>
             )}
+          </View>
+
+          <View style={{ gap: 12 }}>
+            <T v="heading">Everything you recorded</T>
+            <T v="small">Red is outside the usual.</T>
+            <Panel>
+              {sections.map((x, i) => (
+                <View key={x.id} style={[{ paddingVertical: 12 }, i > 0 && s.divided]}>
+                  <T v="label">{x.title}</T>
+                  <T v="small">
+                    {x.items.map((item, n) => (
+                      <Fragment key={n}>{n > 0 && ', '}<T v="small" style={item.out && { color: C.red, fontFamily: F.bold }}>{item.text}</T></Fragment>
+                    ))}
+                  </T>
+                </View>
+              ))}
+            </Panel>
+          </View>
+
+          {lines.length > 0 && (
+            <View style={{ gap: 12 }}>
+              <T v="heading">Your last 7 days</T>
+              <T v="small">Low is good, high is not, and red is outside the usual. This holds for happiness and energy too: their line drops as they get better. Tap a row to see the values.</T>
+              <Panel><WeekGraph key={key} trends={lines} last={key} /></Panel>
+            </View>
+          )}
+
+          {drinks.some((d) => d.totals) && (
+            <View style={{ gap: 12 }}>
+              <T v="heading">What you drank</T>
+              <T v="small">Tap a day to see its totals.</T>
+              <Panel><DrinkGraph key={key} data={drinks} last={key} /></Panel>
+            </View>
+          )}
+
+          <View style={{ gap: 12 }}>
+            <T v="heading">Suggestions</T>
+            {r.flags.filter((f) => !f.urgent).map((f) => (
+              <Panel key={f.title} style={{ paddingVertical: 14, gap: 4 }}>
+                <T v="label">{f.title}</T>
+                <T>{f.text}</T>
+              </Panel>
+            ))}
+            <T v="label">How four traditions read it</T>
+            <T v="small">These are traditional interpretations, not a medical diagnosis. Do not start, stop or delay a treatment because of them.</T>
+            <Panel>
+              {r.traditions.map((t, i) => (
+                <View key={t.id} style={[{ paddingVertical: 16, gap: 8 }, i > 0 && s.divided]}>
+                  <T v="label" style={{ color: C.indigo }}>{t.name}</T>
+                  {t.patterns.length === 0 && <T>Nothing you logged points to a pattern. {t.idea}</T>}
+                  {t.patterns.map((p) => (
+                    <View key={p.name} style={{ gap: 3 }}>
+                      <T v="label">{p.name}{p.because.length === 1 ? ', a faint hint' : ''}</T>
+                      <T>{p.meaning} {p.advice}</T>
+                      <T v="small">Because of {list(p.because)}.</T>
+                    </View>
+                  ))}
+                </View>
+              ))}
+            </Panel>
           </View>
         </>)}
       </ScrollView>

@@ -12,12 +12,14 @@ export type OrganId =
 export type TraditionId = 'ayurveda' | 'chinese' | 'unani' | 'japanese';
 
 export type FoodEntry = { minute: number; text: string };
+export type DrinkEntry = { id: string; hour: number; kind: string; ml: number };
 export type UrineEntry = { id: string; time: string; color?: string };
 export type StoolEntry = { id: string; time: string; type?: number; color?: string };
 
 export type Day = {
   /** Keyed by hour, "0" to "23". */
   food: Record<string, FoodEntry>;
+  drinks: DrinkEntry[];
   urine: UrineEntry[];
   stool: StoolEntry[];
   /** One picked option per field id. */
@@ -46,6 +48,6 @@ export type WatchReading = { value: number; fromWatch: boolean };
 export type Settings = { heightCm?: number; weightKg?: number; watchConnected: boolean; messageOn: boolean };
 
 export const emptyDay = (): Day => ({
-  food: {}, urine: [], stool: [], choices: {}, scales: {}, notes: {}, cravings: [],
+  food: {}, drinks: [], urine: [], stool: [], choices: {}, scales: {}, notes: {}, cravings: [],
   abdomen: {}, pain: {}, manual: {}, watch: {}, records: [],
 });

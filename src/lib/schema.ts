@@ -11,7 +11,7 @@ const o = (id: string, label: string, swatch?: string): Option => ({ id, label, 
 const yesNo = [o('no', 'No'), o('yes', 'Yes')];
 
 export const SECTIONS: { id: SectionId; title: string; hint: string }[] = [
-  { id: 'food', title: 'Food', hint: 'What you ate, hour by hour' },
+  { id: 'food', title: 'Food & Hydration', hint: 'What you ate and drank, hour by hour' },
   { id: 'mental', title: 'Thoughts', hint: 'Your day in words, mood, energy, cravings' },
   { id: 'externals', title: 'Externals', hint: 'Lips, skin, tongue, eyes, voice pitch' },
   { id: 'internals', title: 'Internals', hint: 'Throat, nose, whites of the eyes' },
@@ -112,7 +112,10 @@ export function progress(day: Day, id: SectionId): Progress {
   const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
   if (id === 'food') {
     const n = Object.keys(day.food).length;
-    return { done: n, total: 0, text: n ? count(n, 'meal or snack', 'meals and snacks') : '' };
+    const parts = [];
+    if (n) parts.push(count(n, 'meal or snack', 'meals and snacks'));
+    if (day.drinks.length) parts.push(count(day.drinks.length, 'drink'));
+    return { done: n + day.drinks.length, total: 0, text: parts.join(', ') };
   }
   if (id === 'elimination') {
     const parts = [];

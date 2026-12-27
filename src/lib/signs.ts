@@ -86,7 +86,7 @@ const CRAVINGS: Record<string, Row> = {
   spicy: ['craving spicy', { lungs: 1 }],
 };
 
-const URINE: Record<string, Row> = {
+export const URINE: Record<string, Row> = {
   clear: ['clear urine', {}, 'kapha', undefined, 'balgham', 'suitai'],
   dark: ['dark yellow urine', { kidneys: 1, bladder: 1 }, 'pitta', 'heat', 'safra'],
   orange: ['orange urine', { kidneys: 1, liver: 1 }, 'pitta', 'heat', 'safra'],
@@ -94,13 +94,13 @@ const URINE: Record<string, Row> = {
   red: ['pink or red urine', { kidneys: 2, bladder: 2 }, 'pitta', 'heat', 'dam'],
   cloudy: ['cloudy urine', { bladder: 2 }, 'kapha', 'damp', 'balgham', 'suitai'],
 };
-const STOOL_TYPE: Record<number, Row> = {
+export const STOOL_TYPE: Record<number, Row> = {
   1: ['hard, pellet-like stool', { largeIntestine: 2 }, 'vata', 'dry', 'sauda', 'kekkyo'],
   2: ['hard, lumpy stool', { largeIntestine: 2 }, 'vata', 'dry', 'sauda', 'kekkyo'],
   6: ['mushy stool', { largeIntestine: 1, smallIntestine: 1 }, 'pitta', 'spleenQi', 'safra', 'suitai'],
   7: ['watery stool', { largeIntestine: 2, smallIntestine: 1 }, 'pitta', 'spleenQi', 'balgham', 'suitai'],
 };
-const STOOL_COLOR: Record<string, Row> = {
+export const STOOL_COLOR: Record<string, Row> = {
   yellow: ['yellow stool', { smallIntestine: 1, pancreas: 1 }, 'pitta', 'heat', 'safra'],
   green: ['green stool', { smallIntestine: 1 }, 'pitta'],
   black: ['black stool', { stomach: 2 }],
@@ -124,6 +124,14 @@ const PAIN_ORGANS: Record<string, OrganId[]> = {
   head: ['brain'], chest: ['heart', 'lungs'], upperBack: ['lungs'], lowerBack: ['kidneys'], pelvis: ['bladder'],
 };
 
+/** The scale answers that count as a sign, used by the rules below and by the report's list. */
+export function scaleIsOut(id: string, n: number): boolean {
+  if (id === 'brainFog') return n >= 6;
+  if (id === 'stress') return n >= 7;
+  if (id === 'happiness') return n <= 3;
+  return n <= 4; // energy after eating, general energy
+}
+
 /** Every sign in the day that sits outside "usual", each counted once. */
 export function readSigns(day: Day, settings: Settings): Sign[] {
   const rows: Row[] = [];
@@ -136,11 +144,11 @@ export function readSigns(day: Day, settings: Settings): Sign[] {
   for (const c of new Set(day.stool.map((s) => s.color))) if (c) add(STOOL_COLOR[c]);
 
   const { brainFog, stress, happiness, energyAfterEating, generalEnergy } = day.scales;
-  if (brainFog >= 6) add([`brain fog ${brainFog}/10`, { brain: brainFog >= 8 ? 2 : 1 }, 'kapha', 'damp', 'balgham', 'suitai']);
-  if (stress >= 7) add([`stress ${stress}/10`, { brain: 1, heart: 1 }, 'vata', 'liverQi', 'sauda', 'kiutsu']);
-  if (happiness <= 3) add([`happiness ${happiness}/10`, { brain: 1 }, 'vata', 'liverQi', 'sauda', 'kiutsu']);
-  if (energyAfterEating <= 4) add([`sleepy after eating (energy ${energyAfterEating}/10)`, { stomach: 1, spleen: 1 }, 'kapha', 'spleenQi', 'balgham', 'kikyo']);
-  if (generalEnergy <= 4) add([`low energy (${generalEnergy}/10)`, { spleen: 1 }, 'kapha', 'spleenQi', 'balgham', 'kikyo']);
+  if (brainFog !== undefined && scaleIsOut('brainFog', brainFog)) add([`brain fog ${brainFog}/10`, { brain: brainFog >= 8 ? 2 : 1 }, 'kapha', 'damp', 'balgham', 'suitai']);
+  if (stress !== undefined && scaleIsOut('stress', stress)) add([`stress ${stress}/10`, { brain: 1, heart: 1 }, 'vata', 'liverQi', 'sauda', 'kiutsu']);
+  if (happiness !== undefined && scaleIsOut('happiness', happiness)) add([`happiness ${happiness}/10`, { brain: 1 }, 'vata', 'liverQi', 'sauda', 'kiutsu']);
+  if (energyAfterEating !== undefined && scaleIsOut('energyAfterEating', energyAfterEating)) add([`sleepy after eating (energy ${energyAfterEating}/10)`, { stomach: 1, spleen: 1 }, 'kapha', 'spleenQi', 'balgham', 'kikyo']);
+  if (generalEnergy !== undefined && scaleIsOut('generalEnergy', generalEnergy)) add([`low energy (${generalEnergy}/10)`, { spleen: 1 }, 'kapha', 'spleenQi', 'balgham', 'kikyo']);
 
   for (const [region, state] of Object.entries(day.abdomen)) {
     const s = ABDOMEN_STATE[state];

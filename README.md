@@ -34,6 +34,9 @@ npm run typecheck
 | `src/lib/flags.ts` | Findings that need a doctor, whatever the traditions say |
 | `src/lib/report.ts` | Puts the report together |
 | `src/lib/dosha.ts` | The dosha suggested by height and weight, and its limits |
+| `src/lib/trend.ts` | The 7-day graph and how each answer becomes a score from 0 (fine) to 1 |
+| `src/lib/recorded.ts` | The list of everything recorded, with what is outside the usual |
+| `src/lib/drinks.ts` | Drinks and the two daily totals |
 | `src/lib/journal.ts` | The second report: grateful thoughts and major things, all days |
 | `src/watch/` | Apple Health (iOS) and Health Connect (Android) |
 | `src/reminder/` | The 21:00 message |

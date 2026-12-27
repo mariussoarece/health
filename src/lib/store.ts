@@ -93,8 +93,10 @@ export async function connectWatch() {
 export const useReady = () => useSyncExternalStore(subscribe, () => ready, () => false);
 export const useToday = () => useSyncExternalStore(subscribe, () => today, () => today);
 export const useSettings = () => useSyncExternalStore(subscribe, () => settings, () => settings);
+/** Changes with every edit, for screens that read many days at once. */
+export const useVersion = () => useSyncExternalStore(subscribe, () => version, () => version);
 export function useJournal() {
-  const v = useSyncExternalStore(subscribe, () => version, () => version);
+  const v = useVersion();
   return useMemo(() => journal(days), [v]);
 }
 export const useSaveFailed = () => useSyncExternalStore(subscribe, () => saveFailed, () => false);
