@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-nativ
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { shift, shortDate } from '../lib/dates';
 import { measureOf, type Measure } from '../lib/report';
+import { wholeDay } from '../lib/records';
 import { getDay, useSettings } from '../lib/store';
 import { C, T } from './ui';
 
@@ -48,7 +49,7 @@ function Trend({ m, day, w }: { m: Measure; day: string; w: number }) {
   const settings = useSettings();
   const points = useMemo(() => Array.from({ length: DAYS }, (_, i) => {
     const key = shift(day, i - DAYS + 1);
-    return { key, i, value: measureOf(getDay(key), m.id, settings)?.value };
+    return { key, i, value: measureOf(wholeDay(getDay(key)), m.id, settings)?.value };
   }).filter((p): p is { key: string; i: number; value: number } => p.value !== undefined), [day, m, settings]);
   const [picked, setPicked] = useState<string>();
   if (points.length < 2) return <T v="small" style={{ paddingBottom: 14 }}>Log this on another day to see how it moves.</T>;

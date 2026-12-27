@@ -34,7 +34,12 @@ export type Day = {
   manual: Partial<Record<VitalId, number>>;
   /** Read from Apple Health / Health Connect. */
   watch: Partial<Record<VitalId, WatchReading>>;
+  /** Saved with the Save button, as many a day as you like. */
+  records: SavedRecord[];
 };
+
+export type SavedValues = Partial<Pick<Day, 'choices' | 'scales' | 'notes' | 'cravings' | 'abdomen' | 'pain' | 'manual'>>;
+export type SavedRecord = { id: string; time: string; section: SectionId; values: SavedValues };
 
 export type WatchReading = { value: number; fromWatch: boolean };
 
@@ -42,5 +47,5 @@ export type Settings = { heightCm?: number; weightKg?: number; watchConnected: b
 
 export const emptyDay = (): Day => ({
   food: {}, urine: [], stool: [], choices: {}, scales: {}, notes: {}, cravings: [],
-  abdomen: {}, pain: {}, manual: {}, watch: {},
+  abdomen: {}, pain: {}, manual: {}, watch: {}, records: [],
 });

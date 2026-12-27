@@ -5,6 +5,7 @@ import { planMessage } from '../reminder';
 import * as watch from '../watch';
 import { dayKey } from './dates';
 import { journal } from './journal';
+import { wholeDay } from './records';
 import { hasEntries } from './schema';
 import { emptyDay, type Day, type Settings } from './types';
 
@@ -45,7 +46,7 @@ export function refresh() {
   replan();
   void syncWatch(today);
 }
-const replan = () => { planMessage(settings.messageOn, hasEntries(getDay(today))).catch(() => {}); };
+const replan = () => { planMessage(settings.messageOn, hasEntries(wholeDay(getDay(today)))).catch(() => {}); };
 
 // Writes to one key are chained so the newest value always lands last.
 let writes: Promise<void> = Promise.resolve();

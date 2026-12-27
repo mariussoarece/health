@@ -4,6 +4,7 @@ import { PATTERNS } from './patterns';
 import { buildReport } from './report';
 import { doshaOf } from './dosha';
 import { journal } from './journal';
+import { asDay, saveSection, wholeDay } from './records';
 import { FIELDS, hasEntries } from './schema';
 import { CHOICE_RULES } from './signs';
 import { emptyDay, type Day, type Settings } from './types';
@@ -115,7 +116,9 @@ describe('dates and times', () => {
     expect(journal([
       ['2026-12-24', day({ notes: { majorThings: 'Moved house' } })], ['2026-12-25', emptyDay()],
       ['2026-12-26', day({ notes: { gracefulThought: ' Calm sea ' } })],
-    ])).toEqual([{ key: '2026-12-26', grateful: 'Calm sea', major: undefined }, { key: '2026-12-24', grateful: undefined, major: 'Moved house' }]);
+    ]).map((d) => [d.key, d.entries[0].grateful, d.entries[0].major, d.entries[0].time])).toEqual([
+      ['2026-12-26', 'Calm sea', undefined, undefined], ['2026-12-24', undefined, 'Moved house', undefined],
+    ]);
   });
   it('reads the dosha from height and weight, and needs both', () => {
     const at = (weightKg?: number, heightCm: number | undefined = 200) => doshaOf({ heightCm, weightKg });
@@ -155,5 +158,29 @@ describe('watch code in Expo Go', () => {
     const watch = platform === 'ios' ? await import('../watch/index.ios') : await import('../watch/index.android');
     expect([await watch.available(), await watch.connect(), await watch.read('2026-12-27')]).toEqual([false, false, {}]);
     vi.doUnmock('expo');
+  });
+});
+
+describe('saving many times a day', () => {
+  const save = (d: Day, section: Parameters<typeof saveSection>[1], time: string): Day => ({ ...d, ...saveSection(d, section, time, time) });
+  it('empties only that section, keeps each time, and ignores an empty form', () => {
+    let d = day({ scales: { stress: 8 }, notes: { gracefulThought: 'Sun' }, choices: { lips: 'dry', voiceStrength: 'weak' }, cravings: ['sweet'] });
+    d = save(d, 'mental', '08:10');
+    expect([d.scales, d.notes, d.cravings, d.choices]).toEqual([{}, {}, [], { lips: 'dry' }]);
+    expect(save(d, 'mental', '09:00').records).toHaveLength(1);
+    d = save({ ...d, scales: { stress: 2 }, notes: { majorThings: 'New client' } }, 'mental', '19:30');
+    expect(journal([['2026-12-27', d]])[0].entries.map((e) => [e.time, e.grateful, e.major, e.rest])).toEqual([
+      ['19:30', undefined, 'New client', 'Stress 2/10'], ['08:10', 'Sun', undefined, 'Stress 8/10, Voice: weak, Cravings: sweet'],
+    ]);
+    expect(wholeDay(d).scales.stress).toBe(2);
+    expect(hasEntries(wholeDay(d))).toBe(true);
+  });
+  it('uses the latest reading but still warns about a dangerous earlier one', () => {
+    let d = save(day({ manual: { systolic: 190, diastolic: 100 } }), 'vitals', '08:00');
+    d = save({ ...d, manual: { systolic: 118, diastolic: 76 } }, 'vitals', '20:00');
+    const r = buildReport(d, settings);
+    expect(r.measures.map((m) => m.value)).toEqual([118, 76]);
+    expect(r.flags.map((f) => f.title)).toEqual(['Very high blood pressure at 08:00']);
+    expect(asDay(d.records[0]).manual.systolic).toBe(190);
   });
 });

@@ -28,6 +28,7 @@ npm run typecheck
 | Path | What it does |
 | --- | --- |
 | `src/lib/schema.ts` | Every question, option and typical range |
+| `src/lib/records.ts` | Saving a section many times a day, and which record the report uses |
 | `src/lib/signs.ts` | Which answer counts as a sign, which organs it links to, how each tradition reads it |
 | `src/lib/patterns.ts` | The text for Ayurveda, Chinese medicine, Unani and Kampo |
 | `src/lib/flags.ts` | Findings that need a doctor, whatever the traditions say |

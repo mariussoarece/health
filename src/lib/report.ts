@@ -1,6 +1,7 @@
 import { readFlags, type Flag } from './flags';
 import { PATTERNS, TRADITIONS, type Pattern } from './patterns';
 import { FIELDS, VITALS, hasEntries, vitalValue, type Vital } from './schema';
+import { asDay, wholeDay } from './records';
 import { readSigns, type Sign } from './signs';
 import type { Day, OrganId, Settings, TraditionId, VitalId } from './types';
 
@@ -47,7 +48,20 @@ export function measureOf(day: Day, id: string, settings: Settings): Measure | u
 }
 export const MEASURE_IDS = [...VITALS.map((v) => v.id), ...FIELDS.mental!.filter((f) => f.kind === 'scale').map((f) => f.id)];
 
-export function buildReport(day: Day, settings: Settings): Report {
+/**
+ * Warnings look at every record, not just the latest: a dangerous reading in the
+ * morning still matters when the evening one is fine.
+ */
+function allFlags(raw: Day, day: Day): Flag[] {
+  const flags = readFlags(day), seen = new Set(flags.map((f) => f.title));
+  for (const r of [...raw.records].sort((a, b) => b.time.localeCompare(a.time)))
+    for (const f of readFlags(asDay(r)))
+      if (!seen.has(f.title)) { seen.add(f.title); flags.push({ ...f, title: `${f.title} at ${r.time}` }); }
+  return flags.sort((a, b) => Number(b.urgent) - Number(a.urgent));
+}
+
+export function buildReport(raw: Day, settings: Settings): Report {
+  const day = wholeDay(raw);
   const signs = readSigns(day, settings);
 
   const traditions = TRADITIONS.map((t) => {
@@ -77,5 +91,5 @@ export function buildReport(day: Day, settings: Settings): Report {
     .map(([id, x]) => ({ id, because: x.because }));
 
   const measures = MEASURE_IDS.map((id) => measureOf(day, id, settings)).filter((m) => m !== undefined);
-  return { empty: !hasEntries(day), flags: readFlags(day), signs, traditions, measures, organs };
+  return { empty: !hasEntries(day), flags: allFlags(raw, day), signs, traditions, measures, organs };
 }
