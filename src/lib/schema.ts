@@ -12,12 +12,12 @@ const yesNo = [o('no', 'No'), o('yes', 'Yes')];
 
 export const SECTIONS: { id: SectionId; title: string; hint: string }[] = [
   { id: 'food', title: 'Food', hint: 'What you ate, hour by hour' },
-  { id: 'elimination', title: 'Elimination', hint: 'Urine and stool' },
+  { id: 'mental', title: 'Thoughts', hint: 'Your day in words, mood, energy, cravings' },
   { id: 'externals', title: 'Externals', hint: 'Lips, skin, tongue, eyes, voice pitch' },
   { id: 'internals', title: 'Internals', hint: 'Throat, nose, whites of the eyes' },
-  { id: 'mental', title: 'Thoughts', hint: 'Your day in words, mood, energy, cravings' },
-  { id: 'physical', title: 'Physical', hint: 'Abdomen and pain' },
   { id: 'vitals', title: 'Vitals', hint: 'From your watch, or typed in' },
+  { id: 'physical', title: 'Physical Sensations', hint: 'Abdomen and pain' },
+  { id: 'elimination', title: 'Digestion & Hydration', hint: 'Stool and urine' },
 ];
 
 export const FIELDS: Partial<Record<SectionId, Field[]>> = {
