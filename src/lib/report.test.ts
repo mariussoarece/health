@@ -200,8 +200,9 @@ describe('week graph and drinks', () => {
   const get = (k: string) => week[k] ?? emptyDay();
   const lines = trends(get, '2026-12-27', settings);
   const last = (id: string) => lines.find((l) => l.id === id)?.points[6]?.score;
-  it('scores from 0, fine, to 1, not fine', () => {
-    expect([last('stress'), last('happiness'), last('energyAfterEating')]).toEqual([1, 0, 1]);
+  it('draws each answer at its real level and knows which end is good', () => {
+    expect(lines.filter((l) => l.highIsGood).map((l) => l.id)).toEqual(['happiness', 'energyAfterEating']);
+    expect([last('stress'), last('happiness'), last('energyAfterEating')]).toEqual([1, 1, 0]);
     expect([last('throatMucus'), last('stuffyNose'), last('darkCircles')]).toEqual([0.5, 1, 0]);
     expect(last('urine')).toBeCloseTo(0.495); // clear and dark; brown is not on the scale
     expect([last('heartRate'), last('waist')]).toEqual([0, 1]);

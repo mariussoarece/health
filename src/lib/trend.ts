@@ -7,9 +7,9 @@ import type { Day, Settings, VitalId } from './types';
 
 export const DAYS = 7;
 
-/** `score` runs from 0 (fine) to 1 (not fine); `text` is the real value, `out` is outside the usual. */
+/** `score` is the height in the graph, from 0 (low) to 1 (high); `text` is the real value, `out` is outside the usual. */
 export type Point = { score: number; text: string; out: boolean } | undefined;
-export type Trend = { id: string; label: string; unit?: string; points: Point[] };
+export type Trend = { id: string; label: string; unit?: string; highIsGood?: boolean; points: Point[] };
 
 /** Which parameters share a graph, and in what order. */
 export const ENERGY = ['brainFog', 'energyAfterEating', 'generalEnergy', 'throatMucus'];
@@ -20,9 +20,8 @@ const mean = (n: number[]) => n.reduce((a, b) => a + b, 0) / n.length;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const short = (x: number) => String(Number(x.toFixed(1)));
 
-/** For these, a high number is the good end, so the score is turned round. */
+/** High is good for these. For every other parameter, low is. */
 const HIGH_IS_GOOD = ['happiness', 'energyAfterEating', 'generalEnergy'];
-export const scaleScore = (id: string, n: number) => (HIGH_IS_GOOD.includes(id) ? 10 - n : n - 1) / 9;
 
 const CHOICE_SCORES: Record<string, Record<string, number>> = {
   throatMucus: { none: 0, little: 0.5, lot: 1 },
@@ -55,14 +54,14 @@ export function trends(getDay: (key: string) => Day, last: string, settings: Set
   /** Every saved record of a day, then whatever is still unsaved. */
   const parts = days.map((d) => [...d.records.map(asDay), d]);
   const line = (id: string, label: string, point: (i: number) => Point, unit?: string): Trend =>
-    ({ id, label, unit, points: days.map((_, i) => point(i)) });
+    ({ id, label, unit, highIsGood: HIGH_IS_GOOD.includes(id), points: days.map((_, i) => point(i)) });
   const numbers = (list: (number | undefined)[]) => list.filter((n) => n !== undefined);
 
   const all: Trend[] = [];
   for (const f of FIELDS.mental!)
     if (f.kind === 'scale') all.push(line(f.id, f.label, (i) => {
       const n = numbers(parts[i].map((p) => p.scales[f.id]));
-      return n.length ? { score: scaleScore(f.id, mean(n)), text: short(mean(n)), out: scaleIsOut(f.id, mean(n)) } : undefined;
+      return n.length ? { score: (mean(n) - 1) / 9, text: short(mean(n)), out: scaleIsOut(f.id, mean(n)) } : undefined;
     }, '/10'));
   for (const f of FIELDS.internals!)
     if (f.kind === 'choice' && CHOICE_SCORES[f.id]) all.push(line(f.id, f.id === 'throatMucus' ? 'Morning mucus' : f.label, (i) => {

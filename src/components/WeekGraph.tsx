@@ -84,7 +84,7 @@ const DayRow = ({ names, at }: { names: ReturnType<typeof dayNames>; at: number 
 );
 
 const CH = 190, CTOP = 16;
-/** Up to four parameters in one graph, all from 0 (good) to 1 (not good). The key shows the values of the picked day. */
+/** Up to four parameters in one graph, drawn at their real level. The key says which end is good and shows the picked day. */
 export function CombinedGraph({ trends, last }: { trends: Trend[]; last: string }) {
   const [w, setW] = useState(0), [picked, setPicked] = useState<number>();
   const names = dayNames(last), plot = w - LEFT;
@@ -98,7 +98,7 @@ export function CombinedGraph({ trends, last }: { trends: Trend[]; last: string 
       {trends.map((t, n) => (
         <View key={t.id} style={s.key}>
           <Key shape={n} color={COLORS[n]} />
-          <T style={{ flex: 1 }}>{t.label}</T>
+          <View style={{ flex: 1 }}><T>{t.label}</T><T v="small" style={s.tiny}>{t.highIsGood ? 'High is good' : 'Low is good'}</T></View>
           <T v="label" style={t.points[at]?.out && { color: C.red }}>{t.points[at] ? `${t.points[at].text}${t.unit ?? ''}` : '–'}</T>
         </View>
       ))}
@@ -110,8 +110,8 @@ export function CombinedGraph({ trends, last }: { trends: Trend[]; last: string 
             {trends.map((t, n) => <Path key={t.id} d={path(t.points.map((p, i) => p && [x(i), y(p.score, n)]))} stroke={COLORS[n]} strokeWidth={2} strokeLinejoin="round" fill="none" />)}
             {trends.map((t, n) => t.points.map((p, i) => p && <Mark key={t.id + i} shape={n} x={x(i)} y={y(p.score, n)} color={COLORS[n]} />))}
           </Svg>
-          <T v="small" style={{ position: 'absolute', left: 0, top: CTOP - 10 }}>Bad</T>
-          <T v="small" style={{ position: 'absolute', left: 0, top: CH - CTOP - 10 }}>Good</T>
+          <T v="small" style={{ position: 'absolute', left: 0, top: CTOP - 10 }}>High</T>
+          <T v="small" style={{ position: 'absolute', left: 0, top: CH - CTOP - 10 }}>Low</T>
           <DayTaps names={names} onPick={setPicked} label={(i) => trends.map((t) => `${t.label} ${t.points[i]?.text ?? 'nothing'}`).join(', ')} />
         </View>
       )}

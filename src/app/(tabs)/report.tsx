@@ -112,13 +112,13 @@ export default function ReportScreen() {
           {(lines.length > 0 || drinks.some((d) => d.totals)) && (
             <View style={{ gap: 12 }}>
               <T v="heading">Your last 7 days</T>
-              <T v="small">The lower the line, the better, also for energy and happiness. Only the drinks are different: they show liters. Tap a day to see its values. Red is outside the usual.</T>
+              <T v="small">For happiness and energy, a high line is good. For brain fog, stress, mucus, stuffy nose, dark circles and urine color, a low line is good. Tap a day to see its values. Red is outside the usual.</T>
               {energy.length > 0 && <><T v="label" style={{ marginTop: 6 }}>Energy and clarity</T><Panel><CombinedGraph key={key} trends={energy} last={key} /></Panel></>}
               {(urine || drinks.some((d) => d.totals)) && <><T v="label" style={{ marginTop: 6 }}>Hydration activity</T><Panel><HydrationGraph key={key} data={drinks} urine={urine} last={key} /></Panel></>}
               {mood.length > 0 && <><T v="label" style={{ marginTop: 6 }}>Mood and signs</T><Panel><CombinedGraph key={key} trends={mood} last={key} /></Panel></>}
               {vitals.length > 0 && <>
                 <T v="label" style={{ marginTop: 6 }}>Vitals</T>
-                <T v="small">The bottom line is the typical range. Tap a row to see the values.</T>
+                <T v="small">The bottom line is the typical range. The further a value is outside it, too low or too high, the higher the point. Tap a row to see the values.</T>
                 <Panel><WeekGraph key={key} trends={vitals} last={key} /></Panel>
               </>}
             </View>
