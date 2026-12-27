@@ -16,8 +16,8 @@ export const SECTIONS: { id: SectionId; title: string; hint: string }[] = [
   { id: 'externals', title: 'Externals', hint: 'Lips, skin, tongue, eyes, voice pitch' },
   { id: 'internals', title: 'Internals', hint: 'Throat, nose, whites of the eyes' },
   { id: 'vitals', title: 'Vitals', hint: 'From your watch, or typed in' },
-  { id: 'physical', title: 'Physical Sensations', hint: 'Abdomen and pain' },
-  { id: 'elimination', title: 'Digestion & Hydration', hint: 'Stool and urine' },
+  { id: 'physical', title: 'Sensations', hint: 'Abdomen and pain' },
+  { id: 'elimination', title: 'Bowel & Bladder', hint: 'Stool and urine' },
 ];
 
 export const FIELDS: Partial<Record<SectionId, Field[]>> = {
