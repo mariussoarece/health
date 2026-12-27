@@ -1,10 +1,11 @@
 import { vitalValue } from './schema';
+import type { StoolGap } from './stool';
 import type { Day } from './types';
 
 /** Findings that conventional medicine says should not wait for a traditional reading. */
 export type Flag = { urgent: boolean; title: string; text: string };
 
-export function readFlags(day: Day): Flag[] {
+export function readFlags(day: Day, gap?: StoolGap): Flag[] {
   const flags: Flag[] = [];
   const now = (title: string, text: string) => flags.push({ urgent: true, title, text });
   const soon = (title: string, text: string) => flags.push({ urgent: false, title, text });
@@ -47,6 +48,8 @@ export function readFlags(day: Day): Flag[] {
   if (urine.has('brown')) soon('Brown urine', 'Drink water. If it stays brown, see a doctor soon, and the same day if you also have yellow eyes or strong muscle pain.');
   if (day.choices.eyeWhites === 'yellowish' || day.choices.skin === 'yellowish')
     now('Yellow eyes or skin', 'This can be jaundice, which needs a doctor. Contact one today.');
+
+  if (gap?.level === 3) soon('Constipation', 'More than three days without a stool. Water, fiber and walking often help. Get medical help now if you also have strong belly pain, vomiting, a swollen belly or cannot pass gas. See a doctor if it keeps coming back.');
 
   const lump = Object.values(day.abdomen).includes('lump'), belly = Object.values(day.abdomen).includes('painful');
   if (lump) soon('A lump in the abdomen', 'Have a doctor examine it. Go today if it hurts, is hard or cannot be pushed back.');

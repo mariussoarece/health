@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { fromKey, shift } from '../lib/dates';
 import { volume } from '../lib/drinks';
-import { DAYS, type Trend, type drinkTrend } from '../lib/trend';
+import { LIMITS } from '../lib/stool';
+import { DAYS, STOOL_TOP, type Trend, type drinkTrend } from '../lib/trend';
 import { C, F, T } from './ui';
 
 const LABEL = 118, ROW = 46, PAD = 9;
@@ -120,9 +121,9 @@ export function CombinedGraph({ trends, last }: { trends: Trend[]; last: string 
   );
 }
 
-const H = 170, TOP = 12, UH = 96;
+const H = 170, TOP = 12;
 /**
- * Water, other drinks, urine color and stool, a line each over the same days. The drinks
+ * Water, other drinks, urine color and the time between stools, a line each over the same days. The drinks
  * share a scale in liters; the other two have their own strips below, as they are not volumes.
  */
 export function IntakeGraph({ data, urine, stool, last }: { data: ReturnType<typeof drinkTrend>; urine?: Trend; stool?: Trend; last: string }) {
@@ -131,10 +132,10 @@ export function IntakeGraph({ data, urine, stool, last }: { data: ReturnType<typ
   const most = Math.max(500, ...data.flatMap((d) => (d.totals ? [d.totals.water, d.totals.other] : [])));
   const step = [250, 500, 1000, 2000, 5000].find((n) => most / n <= 4) ?? 10000, top = Math.ceil(most / step) * step;
   const x = (i: number) => LEFT + ((i + 0.5) / DAYS) * plot, y = (ml: number) => TOP + (1 - ml / top) * (H - 2 * TOP);
-  const uy = (v: number) => TOP + (1 - v) * (UH - 2 * TOP);
-  const strips: { trend: Trend; shape: number; top: string; bottom: string; good?: [number, number] }[] = [];
-  if (urine) strips.push({ trend: urine, shape: 3, top: 'Dark', bottom: 'Clear' });
-  if (stool) strips.push({ trend: stool, shape: 2, top: 'Watery', bottom: 'Hard', good: [1.5 / 6, 4.5 / 6] }); // Types 3 to 5.
+  const strips: { trend: Trend; shape: number; height: number; marks: { at: number; label: string }[]; bands?: { from: number; to: number; color: string }[] }[] = [];
+  if (urine) strips.push({ trend: urine, shape: 3, height: 96, marks: [{ at: 0, label: 'Clear' }, { at: 1, label: 'Dark' }] });
+  if (stool) strips.push({ trend: stool, shape: 2, height: 136, marks: [0, ...LIMITS].map((h) => ({ at: h / STOOL_TOP, label: `${h} h` })),
+    bands: [0, ...LIMITS].map((h, i, all) => ({ from: h / STOOL_TOP, to: (all[i + 1] ?? STOOL_TOP) / STOOL_TOP, color: [C.surface, '#FBEDEB', '#F6D5D1', '#EFB5AF'][i] })) });
   const newest = data.reduce((n, d, i) => (d.totals || strips.some((q) => q.trend.points[i]) ? i : n), 0), at = picked ?? newest, shown = data[at].totals;
   const lines = [{ id: 'water', name: 'Water' }, { id: 'other', name: 'Other drinks' }] as const;
   const anyDrink = data.some((d) => d.totals);
@@ -161,20 +162,19 @@ export function IntakeGraph({ data, urine, stool, last }: { data: ReturnType<typ
               {Array.from({ length: top / step + 1 }, (_, i) => <T key={i} v="small" style={{ position: 'absolute', left: 0, top: y(i * step) - 10 }}>{i === 0 ? '0' : `${(i * step) / 1000} L`}</T>)}
             </View>
           )}
-          {strips.map(({ trend, shape, top: high, bottom: low, good }) => (
-            <View key={trend.id}>
-              <Svg width={w} height={UH}>
-                {good && <Rect x={LEFT} width={plot} y={uy(good[1])} height={uy(good[0]) - uy(good[1])} fill={C.wash} />}
-                {[0, 1].map((v) => <Line key={v} x1={LEFT} x2={w} y1={uy(v)} y2={uy(v)} stroke={C.line} strokeWidth={1} />)}
-                <Line x1={x(at)} x2={x(at)} y1={0} y2={UH} stroke={C.soft} strokeWidth={1} />
+          {strips.map(({ trend, shape, height, marks, bands }) => {
+            const uy = (v: number) => TOP + (1 - v) * (height - 2 * TOP);
+            return <View key={trend.id}>
+              <Svg width={w} height={height}>
+                {bands?.map((q) => <Rect key={q.from} x={LEFT} width={plot} y={uy(q.to)} height={uy(q.from) - uy(q.to)} fill={q.color} />)}
+                {marks.map((q) => <Line key={q.at} x1={LEFT} x2={w} y1={uy(q.at)} y2={uy(q.at)} stroke={C.line} strokeWidth={1} />)}
+                <Line x1={x(at)} x2={x(at)} y1={0} y2={height} stroke={C.soft} strokeWidth={1} />
                 <Path d={path(trend.points.map((p, i) => p && [x(i), uy(p.score)]))} stroke={COLORS[shape]} strokeWidth={2} strokeLinejoin="round" fill="none" />
                 {trend.points.map((p, i) => p && <Mark key={i} shape={shape} x={x(i)} y={uy(p.score)} color={COLORS[shape]} />)}
               </Svg>
-              <T v="small" style={{ position: 'absolute', left: 0, top: uy(1) - 10 }}>{high}</T>
-              {good && <T v="small" style={{ position: 'absolute', left: 0, top: uy(0.5) - 10 }}>Good</T>}
-              <T v="small" style={{ position: 'absolute', left: 0, top: uy(0) - 10 }}>{low}</T>
-            </View>
-          ))}
+              {marks.map((q) => <T key={q.at} v="small" style={{ position: 'absolute', left: 0, top: uy(q.at) - 10 }}>{q.label}</T>)}
+            </View>;
+          })}
           <DayTaps names={names} onPick={setPicked} label={(i) => [
             data[i].totals ? `water ${volume(data[i].totals.water)}, other drinks ${volume(data[i].totals.other)}` : 'no drinks logged', ...strips.map((q) => `${q.trend.label.toLowerCase()} ${q.trend.points[i]?.text ?? 'nothing'}`)].join(', ')} />
         </View>

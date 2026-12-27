@@ -1,11 +1,14 @@
 import { shift } from './dates';
 import { drinkTotals } from './drinks';
 import { asDay } from './records';
-import { FIELDS, STOOL_TYPES, URINE_COLORS, VITALS, labelOf } from './schema';
-import { CHOICE_RULES, STOOL_TYPE, scaleIsOut } from './signs';
+import { FIELDS, URINE_COLORS, VITALS, labelOf } from './schema';
+import { CHOICE_RULES, scaleIsOut } from './signs';
+import { gapText, stoolGap } from './stool';
 import type { Day, Settings, VitalId } from './types';
 
 export const DAYS = 7;
+/** Hours at the top of the stool graph. */
+export const STOOL_TOP = 96;
 
 /** `score` is the height in the graph, from 0 (low) to 1 (high); `text` is the real value, `out` is outside the usual. */
 export type Point = { score: number; text: string; out: boolean } | undefined;
@@ -49,7 +52,7 @@ export function vitalScore(id: VitalId, value: number, settings: Settings): numb
 }
 
 /** Each parameter over the 7 days ending on `last`. With several records in a day, the day's average counts. */
-export function trends(getDay: (key: string) => Day, last: string, settings: Settings): Trend[] {
+export function trends(getDay: (key: string) => Day, last: string, settings: Settings, now = new Date()): Trend[] {
   const days = Array.from({ length: DAYS }, (_, i) => getDay(shift(last, i - DAYS + 1)));
   /** Every saved record of a day, then whatever is still unsaved. */
   const parts = days.map((d) => [...d.records.map(asDay), d]);
@@ -78,10 +81,10 @@ export function trends(getDay: (key: string) => Day, last: string, settings: Set
     const colors = days[i].urine.map((u) => u.color).filter((c): c is string => !!c && c in URINE_SCORES);
     return colors.length ? { score: mean(colors.map((c) => URINE_SCORES[c])), text: [...new Set(colors)].map((c) => labelOf(URINE_COLORS, c)).join(', '), out: colors.includes('dark') } : undefined;
   }));
-  // Hard to watery, types 1 to 7. The good end is neither: it is the middle.
-  all.push(line('stool', 'Stool', (i) => {
-    const types = numbers(days[i].stool.map((e) => e.type));
-    return types.length ? { score: (mean(types) - 1) / 6, text: [...new Set(types)].map((n) => STOOL_TYPES[n]).join(', '), out: types.some((n) => !!STOOL_TYPE[n]) } : undefined;
+  // Hours between stools. Anything beyond the top of the graph is drawn at the top.
+  all.push(line('stool', 'Time between stools', (i) => {
+    const gap = stoolGap(getDay, shift(last, i - DAYS + 1), now);
+    return gap && { score: Math.min(1, gap.hours / STOOL_TOP), text: gapText(gap), out: gap.level > 0 };
   }));
   return all.filter((t) => t.points.some(Boolean));
 }

@@ -11,6 +11,7 @@ import { isDayKey } from '../../lib/dates';
 import { ORGANS } from '../../lib/patterns';
 import { recorded } from '../../lib/recorded';
 import { buildReport } from '../../lib/report';
+import { stoolGap } from '../../lib/stool';
 import { ENERGY, MOOD, drinkTrend, pickTrends, trends } from '../../lib/trend';
 import { VITALS } from '../../lib/schema';
 import { getDay, useDay, useSettings, useToday, useVersion } from '../../lib/store';
@@ -28,10 +29,11 @@ export default function ReportScreen() {
   const key = picked ?? today;
   const [day] = useDay(key);
   const settings = useSettings();
-  const r = useMemo(() => buildReport(day, settings), [day, settings]);
-  const sections = useMemo(() => recorded(day, settings), [day, settings]);
   // Editing an earlier day means leaving this tab, so coming back must read the week again.
   const version = useVersion();
+  const gap = useMemo(() => stoolGap(getDay, key), [version, key]);
+  const r = useMemo(() => buildReport(day, settings, gap), [day, settings, gap]);
+  const sections = useMemo(() => recorded(day, settings, gap), [day, settings, gap]);
   const lines = useMemo(() => trends(getDay, key, settings), [version, key, settings]);
   const energy = pickTrends(lines, ENERGY), mood = pickTrends(lines, MOOD), urine = lines.find((l) => l.id === 'urine'), stool = lines.find((l) => l.id === 'stool');
   const vitals = pickTrends(lines, VITALS.map((v) => v.id));
@@ -112,7 +114,7 @@ export default function ReportScreen() {
           {(lines.length > 0 || drinks.some((d) => d.totals)) && (
             <View style={{ gap: 12 }}>
               <T v="heading">Your last 7 days</T>
-              <T v="small">For happiness and energy, a high line is good. For brain fog, stress, mucus, stuffy nose, dark circles and urine color, a low line is good. Stool is best in the middle. Tap a day to see its values. Red is outside the usual.</T>
+              <T v="small">For happiness and energy, a high line is good. For brain fog, stress, mucus, stuffy nose, dark circles and urine color, a low line is good. For stool, up to 30 hours between them is fine. Tap a day to see its values. Red is outside the usual.</T>
               {energy.length > 0 && <><T v="label" style={{ marginTop: 6 }}>Energy and clarity</T><Panel><CombinedGraph key={key} trends={energy} last={key} /></Panel></>}
               {(urine || stool || drinks.some((d) => d.totals)) && <><T v="label" style={{ marginTop: 6 }}>Food & Hydration</T><Panel><IntakeGraph key={key} data={drinks} urine={urine} stool={stool} last={key} /></Panel></>}
               {mood.length > 0 && <><T v="label" style={{ marginTop: 6 }}>Mood and signs</T><Panel><CombinedGraph key={key} trends={mood} last={key} /></Panel></>}

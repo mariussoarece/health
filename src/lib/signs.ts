@@ -1,4 +1,5 @@
 import { ABDOMEN_REGIONS, PAIN_AREAS, labelOf, vitalValue } from './schema';
+import type { StoolGap } from './stool';
 import type { Day, OrganId, Settings, TraditionId } from './types';
 
 type Organs = Partial<Record<OrganId, number>>;
@@ -133,7 +134,7 @@ export function scaleIsOut(id: string, n: number): boolean {
 }
 
 /** Every sign in the day that sits outside "usual", each counted once. */
-export function readSigns(day: Day, settings: Settings): Sign[] {
+export function readSigns(day: Day, settings: Settings, gap?: StoolGap): Sign[] {
   const rows: Row[] = [];
   const add = (row?: Row) => { if (row) rows.push(row); };
 
@@ -142,6 +143,8 @@ export function readSigns(day: Day, settings: Settings): Sign[] {
   for (const c of new Set(day.urine.map((u) => u.color))) if (c) add(URINE[c]);
   for (const t of new Set(day.stool.map((s) => s.type))) if (t) add(STOOL_TYPE[t]);
   for (const c of new Set(day.stool.map((s) => s.color))) if (c) add(STOOL_COLOR[c]);
+
+  if (gap?.level === 3) add([`constipation (${gap.hours} h without stool)`, { largeIntestine: 2 }, 'vata', 'dry', 'sauda', 'kiutsu']);
 
   const { brainFog, stress, happiness, energyAfterEating, generalEnergy } = day.scales;
   if (brainFog !== undefined && scaleIsOut('brainFog', brainFog)) add([`brain fog ${brainFog}/10`, { brain: brainFog >= 8 ? 2 : 1 }, 'kapha', 'damp', 'balgham', 'suitai']);

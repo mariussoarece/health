@@ -7,6 +7,7 @@ import { journal } from './journal';
 import { asDay, saveSection, wholeDay } from './records';
 import { drinkTotals, volume } from './drinks';
 import { recorded } from './recorded';
+import { levelOf, stoolGap } from './stool';
 import { drinkTrend, trends, vitalScore } from './trend';
 import { FIELDS, hasEntries } from './schema';
 import { CHOICE_RULES } from './signs';
@@ -214,11 +215,26 @@ describe('week graph and drinks', () => {
     expect([119, 120].map((systolic) => point({ manual: { systolic } }))).toEqual([false, true]);
     expect([6, 7].map((stress) => point({ scales: { stress } }))).toEqual([false, true]);
   });
-  it('puts stool between hard and watery, with the middle as usual', () => {
-    const of = (...types: number[]) => trends(() => day({ stool: types.map((type, i) => ({ id: `${i}`, time: '07:00', type })) }), '2026-12-27', settings)[0].points[6];
-    expect([of(1)?.score, of(4)?.score, of(7)?.score]).toEqual([0, 0.5, 1]);
-    expect([1, 2, 3, 4, 5, 6, 7].map((n) => of(n)!.out)).toEqual([true, true, false, false, false, true, true]);
-    expect(of(1, 7)).toMatchObject({ score: 0.5, out: true, text: 'Hard pellets, Watery' });
+  it('measures the time between stools', () => {
+    const now = new Date(2026, 11, 27, 15), at = (...times: string[]) => day({ scales: { stress: 1 }, stool: times.map((time) => ({ id: time, time })) });
+    const gap = (days: Record<string, Day>, key = '2026-12-27') => stoolGap((k) => days[k] ?? emptyDay(), key, now);
+    const three = { '2026-12-24': at('08:00', '09:00'), '2026-12-25': at(), '2026-12-26': at(), '2026-12-27': at() };
+    expect(gap(three, '2026-12-25')).toEqual({ hours: 39, ongoing: true, level: 1 }); // to midnight
+    expect(gap(three, '2026-12-26')).toMatchObject({ hours: 63, level: 2 });
+    expect(gap(three)).toEqual({ hours: 78, ongoing: true, level: 3 }); // today runs to now
+    expect(gap({ ...three, '2026-12-27': at('07:00', '14:00') })).toEqual({ hours: 70, ongoing: false, level: 2 });
+    expect([30, 31, 54, 55, 74, 75].map(levelOf)).toEqual([0, 1, 1, 2, 2, 3]);
+  });
+  it('does not guess across days without entries', () => {
+    const only = (key: string, time: string) => (k: string) => (k === key ? day({ stool: [{ id: 'a', time }] }) : k === '2026-12-27' ? day({ scales: { stress: 1 } }) : k === '2026-12-26' ? day({ watch: { sleep: { value: 7, fromWatch: true } } }) : emptyDay());
+    expect(stoolGap(only('2026-12-25', '08:00'), '2026-12-27', new Date(2026, 11, 27, 15))).toBeUndefined();
+    expect(stoolGap(() => emptyDay(), '2026-12-27')).toBeUndefined();
+  });
+  it('treats more than 74 hours as constipation everywhere in the report', () => {
+    const d = day({ scales: { stress: 1 } }), gap = { hours: 78, ongoing: true, level: 3 as const }, r = buildReport(d, settings, gap);
+    expect(recorded(d, settings, gap).at(-1)).toEqual({ id: 'elimination', title: 'Bowel & Bladder', items: [{ text: 'Constipation: 78 h since the last stool', out: true }] });
+    expect(r.organs.map((o) => o.id)).toEqual(['largeIntestine']); expect(r.flags.map((f) => f.title)).toEqual(['Constipation']);
+    expect(buildReport(d, settings, { hours: 60, ongoing: true, level: 2 }).organs).toEqual([]);
   });
   it('averages several records in a day, leaves gaps, and skips what was never logged', () => {
     const stress = lines.find((l) => l.id === 'stress')!;
