@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BodyMap } from '../../components/BodyMap';
 import { DayPicker } from '../../components/DayPicker';
 import { Journal } from '../../components/Journal';
-import { CombinedGraph, HydrationGraph, WeekGraph } from '../../components/WeekGraph';
+import { CombinedGraph, IntakeGraph, WeekGraph } from '../../components/WeekGraph';
 import { Button, C, F, Panel, Switcher, T, s } from '../../components/ui';
 import { isDayKey } from '../../lib/dates';
 import { ORGANS } from '../../lib/patterns';
@@ -33,7 +33,7 @@ export default function ReportScreen() {
   // Editing an earlier day means leaving this tab, so coming back must read the week again.
   const version = useVersion();
   const lines = useMemo(() => trends(getDay, key, settings), [version, key, settings]);
-  const energy = pickTrends(lines, ENERGY), mood = pickTrends(lines, MOOD), urine = lines.find((l) => l.id === 'urine');
+  const energy = pickTrends(lines, ENERGY), mood = pickTrends(lines, MOOD), urine = lines.find((l) => l.id === 'urine'), stool = lines.find((l) => l.id === 'stool');
   const vitals = pickTrends(lines, VITALS.map((v) => v.id));
   const drinks = useMemo(() => drinkTrend(getDay, key), [version, key]);
   const change = (k: string) => { setPicked(k === today ? undefined : k); router.setParams({ day: k }); };
@@ -112,9 +112,9 @@ export default function ReportScreen() {
           {(lines.length > 0 || drinks.some((d) => d.totals)) && (
             <View style={{ gap: 12 }}>
               <T v="heading">Your last 7 days</T>
-              <T v="small">For happiness and energy, a high line is good. For brain fog, stress, mucus, stuffy nose, dark circles and urine color, a low line is good. Tap a day to see its values. Red is outside the usual.</T>
+              <T v="small">For happiness and energy, a high line is good. For brain fog, stress, mucus, stuffy nose, dark circles and urine color, a low line is good. Stool is best in the middle. Tap a day to see its values. Red is outside the usual.</T>
               {energy.length > 0 && <><T v="label" style={{ marginTop: 6 }}>Energy and clarity</T><Panel><CombinedGraph key={key} trends={energy} last={key} /></Panel></>}
-              {(urine || drinks.some((d) => d.totals)) && <><T v="label" style={{ marginTop: 6 }}>Hydration activity</T><Panel><HydrationGraph key={key} data={drinks} urine={urine} last={key} /></Panel></>}
+              {(urine || stool || drinks.some((d) => d.totals)) && <><T v="label" style={{ marginTop: 6 }}>Food & Hydration</T><Panel><IntakeGraph key={key} data={drinks} urine={urine} stool={stool} last={key} /></Panel></>}
               {mood.length > 0 && <><T v="label" style={{ marginTop: 6 }}>Mood and signs</T><Panel><CombinedGraph key={key} trends={mood} last={key} /></Panel></>}
               {vitals.length > 0 && <>
                 <T v="label" style={{ marginTop: 6 }}>Vitals</T>

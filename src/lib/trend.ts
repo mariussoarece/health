@@ -1,8 +1,8 @@
 import { shift } from './dates';
 import { drinkTotals } from './drinks';
 import { asDay } from './records';
-import { FIELDS, URINE_COLORS, VITALS, labelOf } from './schema';
-import { CHOICE_RULES, scaleIsOut } from './signs';
+import { FIELDS, STOOL_TYPES, URINE_COLORS, VITALS, labelOf } from './schema';
+import { CHOICE_RULES, STOOL_TYPE, scaleIsOut } from './signs';
 import type { Day, Settings, VitalId } from './types';
 
 export const DAYS = 7;
@@ -77,6 +77,11 @@ export function trends(getDay: (key: string) => Day, last: string, settings: Set
   all.push(line('urine', 'Urine color', (i) => {
     const colors = days[i].urine.map((u) => u.color).filter((c): c is string => !!c && c in URINE_SCORES);
     return colors.length ? { score: mean(colors.map((c) => URINE_SCORES[c])), text: [...new Set(colors)].map((c) => labelOf(URINE_COLORS, c)).join(', '), out: colors.includes('dark') } : undefined;
+  }));
+  // Hard to watery, types 1 to 7. The good end is neither: it is the middle.
+  all.push(line('stool', 'Stool', (i) => {
+    const types = numbers(days[i].stool.map((e) => e.type));
+    return types.length ? { score: (mean(types) - 1) / 6, text: [...new Set(types)].map((n) => STOOL_TYPES[n]).join(', '), out: types.some((n) => !!STOOL_TYPE[n]) } : undefined;
   }));
   return all.filter((t) => t.points.some(Boolean));
 }

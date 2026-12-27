@@ -214,6 +214,12 @@ describe('week graph and drinks', () => {
     expect([119, 120].map((systolic) => point({ manual: { systolic } }))).toEqual([false, true]);
     expect([6, 7].map((stress) => point({ scales: { stress } }))).toEqual([false, true]);
   });
+  it('puts stool between hard and watery, with the middle as usual', () => {
+    const of = (...types: number[]) => trends(() => day({ stool: types.map((type, i) => ({ id: `${i}`, time: '07:00', type })) }), '2026-12-27', settings)[0].points[6];
+    expect([of(1)?.score, of(4)?.score, of(7)?.score]).toEqual([0, 0.5, 1]);
+    expect([1, 2, 3, 4, 5, 6, 7].map((n) => of(n)!.out)).toEqual([true, true, false, false, false, true, true]);
+    expect(of(1, 7)).toMatchObject({ score: 0.5, out: true, text: 'Hard pellets, Watery' });
+  });
   it('averages several records in a day, leaves gaps, and skips what was never logged', () => {
     const stress = lines.find((l) => l.id === 'stress')!;
     expect(stress.points.map((p) => p?.text)).toEqual([undefined, undefined, undefined, undefined, '3', undefined, '10']);

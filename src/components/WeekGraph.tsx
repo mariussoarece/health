@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { fromKey, shift } from '../lib/dates';
 import { volume } from '../lib/drinks';
 import { DAYS, type Trend, type drinkTrend } from '../lib/trend';
@@ -59,7 +59,7 @@ export function WeekGraph({ trends, last }: { trends: Trend[]; last: string }) {
 
 const BLUE = '#2a78d6', ORANGE = '#eb6834', GREEN = '#179a6a', PURPLE = '#4a3aa7';
 const COLORS = [BLUE, ORANGE, GREEN, PURPLE];
-const LEFT = 46;
+const LEFT = 52;
 
 /** Each line also has its own marker, so color is never the only way to tell them apart. */
 function Mark({ shape, x, y, color }: { shape: number; x: number; y: number; color: string }) {
@@ -122,17 +122,20 @@ export function CombinedGraph({ trends, last }: { trends: Trend[]; last: string 
 
 const H = 170, TOP = 12, UH = 96;
 /**
- * Water, other drinks and urine color, a line each over the same days. The drinks
- * share a scale in liters; urine color has its own strip below, as it is not a volume.
+ * Water, other drinks, urine color and stool, a line each over the same days. The drinks
+ * share a scale in liters; the other two have their own strips below, as they are not volumes.
  */
-export function HydrationGraph({ data, urine, last }: { data: ReturnType<typeof drinkTrend>; urine?: Trend; last: string }) {
+export function IntakeGraph({ data, urine, stool, last }: { data: ReturnType<typeof drinkTrend>; urine?: Trend; stool?: Trend; last: string }) {
   const [w, setW] = useState(0), [picked, setPicked] = useState<number>();
   const names = dayNames(last), plot = w - LEFT;
   const most = Math.max(500, ...data.flatMap((d) => (d.totals ? [d.totals.water, d.totals.other] : [])));
   const step = [250, 500, 1000, 2000, 5000].find((n) => most / n <= 4) ?? 10000, top = Math.ceil(most / step) * step;
   const x = (i: number) => LEFT + ((i + 0.5) / DAYS) * plot, y = (ml: number) => TOP + (1 - ml / top) * (H - 2 * TOP);
   const uy = (v: number) => TOP + (1 - v) * (UH - 2 * TOP);
-  const newest = data.reduce((n, d, i) => (d.totals || urine?.points[i] ? i : n), 0), at = picked ?? newest, shown = data[at].totals, color = urine?.points[at];
+  const strips: { trend: Trend; shape: number; top: string; bottom: string; good?: [number, number] }[] = [];
+  if (urine) strips.push({ trend: urine, shape: 3, top: 'Dark', bottom: 'Clear' });
+  if (stool) strips.push({ trend: stool, shape: 2, top: 'Watery', bottom: 'Hard', good: [1.5 / 6, 4.5 / 6] }); // Types 3 to 5.
+  const newest = data.reduce((n, d, i) => (d.totals || strips.some((q) => q.trend.points[i]) ? i : n), 0), at = picked ?? newest, shown = data[at].totals;
   const lines = [{ id: 'water', name: 'Water' }, { id: 'other', name: 'Other drinks' }] as const;
   const anyDrink = data.some((d) => d.totals);
   return (
@@ -141,7 +144,10 @@ export function HydrationGraph({ data, urine, last }: { data: ReturnType<typeof 
       {lines.map((l, n) => (
         <View key={l.id} style={s.key}><Key shape={n} color={COLORS[n]} /><T style={{ flex: 1 }}>{l.name}</T><T v="label">{shown ? volume(shown[l.id]) : '–'}</T></View>
       ))}
-      <View style={s.key}><Key shape={3} color={PURPLE} /><T style={{ flex: 1 }}>Urine color</T><T v="label" style={color?.out && { color: C.red }}>{color?.text ?? '–'}</T></View>
+      {strips.map(({ trend, shape }) => {
+        const p = trend.points[at];
+        return <View key={trend.id} style={s.key}><Key shape={shape} color={COLORS[shape]} /><T>{trend.label}</T><T v="label" style={[{ flex: 1, textAlign: 'right' }, p?.out && { color: C.red }]}>{p?.text ?? '–'}</T></View>;
+      })}
       {w > 0 && (
         <View style={{ marginTop: 6 }}>
           {anyDrink && (
@@ -155,20 +161,22 @@ export function HydrationGraph({ data, urine, last }: { data: ReturnType<typeof 
               {Array.from({ length: top / step + 1 }, (_, i) => <T key={i} v="small" style={{ position: 'absolute', left: 0, top: y(i * step) - 10 }}>{i === 0 ? '0' : `${(i * step) / 1000} L`}</T>)}
             </View>
           )}
-          {urine && (
-            <View>
+          {strips.map(({ trend, shape, top: high, bottom: low, good }) => (
+            <View key={trend.id}>
               <Svg width={w} height={UH}>
+                {good && <Rect x={LEFT} width={plot} y={uy(good[1])} height={uy(good[0]) - uy(good[1])} fill={C.wash} />}
                 {[0, 1].map((v) => <Line key={v} x1={LEFT} x2={w} y1={uy(v)} y2={uy(v)} stroke={C.line} strokeWidth={1} />)}
                 <Line x1={x(at)} x2={x(at)} y1={0} y2={UH} stroke={C.soft} strokeWidth={1} />
-                <Path d={path(urine.points.map((p, i) => p && [x(i), uy(p.score)]))} stroke={PURPLE} strokeWidth={2} strokeLinejoin="round" fill="none" />
-                {urine.points.map((p, i) => p && <Mark key={i} shape={3} x={x(i)} y={uy(p.score)} color={PURPLE} />)}
+                <Path d={path(trend.points.map((p, i) => p && [x(i), uy(p.score)]))} stroke={COLORS[shape]} strokeWidth={2} strokeLinejoin="round" fill="none" />
+                {trend.points.map((p, i) => p && <Mark key={i} shape={shape} x={x(i)} y={uy(p.score)} color={COLORS[shape]} />)}
               </Svg>
-              <T v="small" style={{ position: 'absolute', left: 0, top: uy(1) - 10 }}>Dark</T>
-              <T v="small" style={{ position: 'absolute', left: 0, top: uy(0) - 10 }}>Clear</T>
+              <T v="small" style={{ position: 'absolute', left: 0, top: uy(1) - 10 }}>{high}</T>
+              {good && <T v="small" style={{ position: 'absolute', left: 0, top: uy(0.5) - 10 }}>Good</T>}
+              <T v="small" style={{ position: 'absolute', left: 0, top: uy(0) - 10 }}>{low}</T>
             </View>
-          )}
+          ))}
           <DayTaps names={names} onPick={setPicked} label={(i) => [
-            data[i].totals ? `water ${volume(data[i].totals.water)}, other drinks ${volume(data[i].totals.other)}` : 'no drinks logged', `urine ${urine?.points[i]?.text ?? 'nothing'}`].join(', ')} />
+            data[i].totals ? `water ${volume(data[i].totals.water)}, other drinks ${volume(data[i].totals.other)}` : 'no drinks logged', ...strips.map((q) => `${q.trend.label.toLowerCase()} ${q.trend.points[i]?.text ?? 'nothing'}`)].join(', ')} />
         </View>
       )}
       <DayRow names={names} at={at} />
