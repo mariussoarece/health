@@ -9,7 +9,12 @@ export const DAYS = 7;
 
 /** `score` runs from 0 (fine) to 1 (not fine); `text` is the real value, `out` is outside the usual. */
 export type Point = { score: number; text: string; out: boolean } | undefined;
-export type Trend = { id: string; label: string; group: string; points: Point[] };
+export type Trend = { id: string; label: string; unit?: string; points: Point[] };
+
+/** Which parameters share a graph, and in what order. */
+export const ENERGY = ['brainFog', 'energyAfterEating', 'generalEnergy', 'throatMucus'];
+export const MOOD = ['stress', 'happiness', 'darkCircles', 'stuffyNose'];
+export const pickTrends = (all: Trend[], ids: string[]) => ids.map((id) => all.find((t) => t.id === id)).filter((t) => t !== undefined);
 
 const mean = (n: number[]) => n.reduce((a, b) => a + b, 0) / n.length;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -49,28 +54,28 @@ export function trends(getDay: (key: string) => Day, last: string, settings: Set
   const days = Array.from({ length: DAYS }, (_, i) => getDay(shift(last, i - DAYS + 1)));
   /** Every saved record of a day, then whatever is still unsaved. */
   const parts = days.map((d) => [...d.records.map(asDay), d]);
-  const line = (id: string, label: string, group: string, point: (i: number) => Point): Trend =>
-    ({ id, label, group, points: days.map((_, i) => point(i)) });
+  const line = (id: string, label: string, point: (i: number) => Point, unit?: string): Trend =>
+    ({ id, label, unit, points: days.map((_, i) => point(i)) });
   const numbers = (list: (number | undefined)[]) => list.filter((n) => n !== undefined);
 
   const all: Trend[] = [];
   for (const f of FIELDS.mental!)
-    if (f.kind === 'scale') all.push(line(f.id, f.label, 'Thoughts', (i) => {
+    if (f.kind === 'scale') all.push(line(f.id, f.label, (i) => {
       const n = numbers(parts[i].map((p) => p.scales[f.id]));
       return n.length ? { score: scaleScore(f.id, mean(n)), text: short(mean(n)), out: scaleIsOut(f.id, mean(n)) } : undefined;
-    }));
+    }, '/10'));
   for (const f of FIELDS.internals!)
-    if (f.kind === 'choice' && CHOICE_SCORES[f.id]) all.push(line(f.id, f.id === 'throatMucus' ? 'Morning mucus' : f.label, 'Internals', (i) => {
+    if (f.kind === 'choice' && CHOICE_SCORES[f.id]) all.push(line(f.id, f.id === 'throatMucus' ? 'Morning mucus' : f.label, (i) => {
       const picked = parts[i].map((p) => p.choices[f.id]).filter(Boolean);
       return picked.length ? { score: mean(picked.map((c) => CHOICE_SCORES[f.id][c])), text: [...new Set(picked)].map((c) => labelOf(f.options, c)).join(', '), out: picked.some((c) => !!CHOICE_RULES[f.id]?.[c]) } : undefined;
     }));
-  for (const v of VITALS) all.push(line(v.id, v.label, 'Vitals', (i) => {
+  for (const v of VITALS) all.push(line(v.id, v.label, (i) => {
     const typed = numbers(parts[i].map((p) => p.manual[v.id]));
     const value = typed.length ? mean(typed) : days[i].watch[v.id]?.value;
     const score = value === undefined ? undefined : vitalScore(v.id, value, settings);
     return score === undefined ? undefined : { score, text: short(value!), out: score > 0 };
   }));
-  all.push(line('urine', 'Urine color', 'Bowel & Bladder', (i) => {
+  all.push(line('urine', 'Urine color', (i) => {
     const colors = days[i].urine.map((u) => u.color).filter((c): c is string => !!c && c in URINE_SCORES);
     return colors.length ? { score: mean(colors.map((c) => URINE_SCORES[c])), text: [...new Set(colors)].map((c) => labelOf(URINE_COLORS, c)).join(', '), out: colors.includes('dark') } : undefined;
   }));

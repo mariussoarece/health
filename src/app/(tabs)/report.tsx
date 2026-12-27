@@ -5,13 +5,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BodyMap } from '../../components/BodyMap';
 import { DayPicker } from '../../components/DayPicker';
 import { Journal } from '../../components/Journal';
-import { DrinkGraph, WeekGraph } from '../../components/WeekGraph';
+import { CombinedGraph, HydrationGraph, WeekGraph } from '../../components/WeekGraph';
 import { Button, C, F, Panel, Switcher, T, s } from '../../components/ui';
 import { isDayKey } from '../../lib/dates';
 import { ORGANS } from '../../lib/patterns';
 import { recorded } from '../../lib/recorded';
 import { buildReport } from '../../lib/report';
-import { drinkTrend, trends } from '../../lib/trend';
+import { ENERGY, MOOD, drinkTrend, pickTrends, trends } from '../../lib/trend';
+import { VITALS } from '../../lib/schema';
 import { getDay, useDay, useSettings, useToday, useVersion } from '../../lib/store';
 
 const list = (words: string[]) => words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
@@ -32,6 +33,8 @@ export default function ReportScreen() {
   // Editing an earlier day means leaving this tab, so coming back must read the week again.
   const version = useVersion();
   const lines = useMemo(() => trends(getDay, key, settings), [version, key, settings]);
+  const energy = pickTrends(lines, ENERGY), mood = pickTrends(lines, MOOD), urine = lines.find((l) => l.id === 'urine');
+  const vitals = pickTrends(lines, VITALS.map((v) => v.id));
   const drinks = useMemo(() => drinkTrend(getDay, key), [version, key]);
   const change = (k: string) => { setPicked(k === today ? undefined : k); router.setParams({ day: k }); };
 
@@ -98,33 +101,31 @@ export default function ReportScreen() {
                 </View>
               ))}
             </Panel>
-          </View>
-
-          {lines.length > 0 && (
-            <View style={{ gap: 12 }}>
-              <T v="heading">Your last 7 days</T>
-              <T v="small">Low is good, high is not, and red is outside the usual. This holds for happiness and energy too: their line drops as they get better. Tap a row to see the values.</T>
-              <Panel><WeekGraph key={key} trends={lines} last={key} /></Panel>
-            </View>
-          )}
-
-          {drinks.some((d) => d.totals) && (
-            <View style={{ gap: 12 }}>
-              <T v="heading">What you drank</T>
-              <T v="small">Tap a day to see its totals.</T>
-              <Panel><DrinkGraph key={key} data={drinks} last={key} /></Panel>
-            </View>
-          )}
-
-          <View style={{ gap: 12 }}>
-            <T v="heading">Suggestions</T>
             {r.flags.filter((f) => !f.urgent).map((f) => (
               <Panel key={f.title} style={{ paddingVertical: 14, gap: 4 }}>
                 <T v="label">{f.title}</T>
                 <T>{f.text}</T>
               </Panel>
             ))}
-            <T v="label">How four traditions read it</T>
+          </View>
+
+          {(lines.length > 0 || drinks.some((d) => d.totals)) && (
+            <View style={{ gap: 12 }}>
+              <T v="heading">Your last 7 days</T>
+              <T v="small">The lower the line, the better, also for energy and happiness. Only the drinks are different: they show liters. Tap a day to see its values. Red is outside the usual.</T>
+              {energy.length > 0 && <><T v="label" style={{ marginTop: 6 }}>Energy and clarity</T><Panel><CombinedGraph key={key} trends={energy} last={key} /></Panel></>}
+              {(urine || drinks.some((d) => d.totals)) && <><T v="label" style={{ marginTop: 6 }}>Hydration activity</T><Panel><HydrationGraph key={key} data={drinks} urine={urine} last={key} /></Panel></>}
+              {mood.length > 0 && <><T v="label" style={{ marginTop: 6 }}>Mood and signs</T><Panel><CombinedGraph key={key} trends={mood} last={key} /></Panel></>}
+              {vitals.length > 0 && <>
+                <T v="label" style={{ marginTop: 6 }}>Vitals</T>
+                <T v="small">The bottom line is the typical range. Tap a row to see the values.</T>
+                <Panel><WeekGraph key={key} trends={vitals} last={key} /></Panel>
+              </>}
+            </View>
+          )}
+
+          <View style={{ gap: 12 }}>
+            <T v="heading">How four traditions read it</T>
             <T v="small">These are traditional interpretations, not a medical diagnosis. Do not start, stop or delay a treatment because of them.</T>
             <Panel>
               {r.traditions.map((t, i) => (
