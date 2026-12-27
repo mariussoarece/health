@@ -5,7 +5,7 @@ import {
   ABDOMEN_REGIONS, ABDOMEN_STATES, FIELDS, PAIN_AREAS, STOOL_COLORS, STOOL_TYPES, URINE_COLORS, VITALS,
   labelOf, type Vital,
 } from '../lib/schema';
-import { connectWatch, newId, updateSettings, useDay, useSettings, without } from '../lib/store';
+import { connectWatch, newId, useDay, useSettings, without } from '../lib/store';
 import type { Day, SectionId, StoolEntry, UrineEntry } from '../lib/types';
 import * as watch from '../watch';
 import { Button, C, Chips, F, FieldBlock, Panel, Scale, Stepper, T } from './ui';
@@ -184,7 +184,9 @@ export function Vitals({ day, update }: P) {
             <View key={v.id} style={[s.vital, i > 0 && s.divided]}>
               <View style={{ flex: 1 }}>
                 <T v="label">{v.label}</T>
-                <T v="small">Typical: {v.typical}</T>
+                {v.id === 'waist' && <T v="small">Around your belly, just above the hip bones, after breathing out.</T>}
+                <T v="small">Typical: {v.id !== 'waist' ? v.typical
+                  : settings.heightCm ? `below ${settings.heightCm / 2} cm, half your height (NICE)` : 'less than half your height (NICE). Add your height in Settings.'}</T>
                 {auto && typed === undefined && <T v="small" style={{ color: C.indigo }}>From {auto.fromWatch ? 'your watch' : watch.sourceName}</T>}
               </View>
               <NumberInput label={`${v.label}, ${v.unit}`} accept={v.accept} value={typed ?? auto?.value} onSave={(n) => save(v, n === auto?.value ? undefined : n)} />
@@ -192,13 +194,6 @@ export function Vitals({ day, update }: P) {
             </View>
           );
         })}
-      </Panel>
-      <Panel>
-        <View style={s.vital}>
-          <View style={{ flex: 1 }}><T v="label">Your height</T><T v="small">Needed to judge your waist. Asked once.</T></View>
-          <NumberInput label="Your height, cm" accept={[100, 230]} value={settings.heightCm} onSave={(heightCm) => updateSettings({ heightCm })} />
-          <T v="small" style={{ width: 46 }}>cm</T>
-        </View>
       </Panel>
     </>
   );
