@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { clock, moveClock } from '../lib/dates';
+import { clock } from '../lib/dates';
 import {
   ABDOMEN_REGIONS, ABDOMEN_STATES, FIELDS, PAIN_AREAS, STOOL_COLORS, STOOL_TYPES, URINE_COLORS, VITALS,
   labelOf, type Vital,
@@ -8,7 +8,8 @@ import {
 import { connectWatch, newId, useDay, useSettings, without } from '../lib/store';
 import type { Day, SectionId, StoolEntry, UrineEntry } from '../lib/types';
 import * as watch from '../watch';
-import { Button, C, Chips, F, FieldBlock, Panel, Scale, Stepper, T } from './ui';
+import { Button, C, Chips, F, FieldBlock, Panel, Scale, T } from './ui';
+import { TimeWheel } from './TimeWheel';
 
 type P = { day: Day; update: (c: (d: Day) => Partial<Day>) => void };
 const toggle = <T extends Record<string, unknown>>(o: T, key: string, value: unknown): T =>
@@ -37,18 +38,21 @@ export function Questions({ id, day, update }: P & { id: SectionId }) {
 
 export function Elimination({ day, update }: P) {
   const [open, setOpen] = useState<string>();
+  // The open entry keeps its place in the list while its time is being turned.
+  const [heldTime, setHeldTime] = useState('');
   const add = (kind: 'stool' | 'urine') => {
-    const id = newId();
-    update((d) => ({ [kind]: [...d[kind], { id, time: clock(new Date()) }] }));
-    setOpen(id);
+    const id = newId(), time = clock(new Date());
+    update((d) => ({ [kind]: [...d[kind], { id, time }] }));
+    setOpen(id); setHeldTime(time);
   };
   const edit = (kind: 'stool' | 'urine', id: string, change: Partial<StoolEntry>) =>
     update((d) => ({ [kind]: (d[kind] as StoolEntry[]).map((e) => (e.id === id ? { ...e, ...change } : e)) }));
   const remove = (kind: 'stool' | 'urine', id: string) => update((d) => ({ [kind]: (d[kind] as StoolEntry[]).filter((e) => e.id !== id) }));
 
+  const place = (e: { id: string; time: string }) => (e.id === open ? heldTime : e.time);
   const block = (kind: 'stool' | 'urine', title: string) => {
     const colors = kind === 'stool' ? STOOL_COLORS : URINE_COLORS;
-    const list = [...(day[kind] as (StoolEntry & UrineEntry)[])].sort((a, b) => a.time.localeCompare(b.time));
+    const list = [...(day[kind] as (StoolEntry & UrineEntry)[])].sort((a, b) => place(a).localeCompare(place(b)));
     return (
       <View style={{ gap: 10 }}>
         <T v="heading">{title}</T>
@@ -59,7 +63,7 @@ export function Elimination({ day, update }: P) {
               const text = [e.type && STOOL_TYPES[e.type], color?.label].filter(Boolean).join(', ') || 'Add details';
               return (
                 <View key={e.id} style={i > 0 && s.divided}>
-                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === e.id }} onPress={() => setOpen(open === e.id ? undefined : e.id)} style={s.entry}>
+                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === e.id }} onPress={() => { setOpen(open === e.id ? undefined : e.id); setHeldTime(e.time); }} style={s.entry}>
                     <T v="label" style={{ width: 52, fontVariant: ['tabular-nums'] }}>{e.time}</T>
                     {color && <View style={[s.dot, { backgroundColor: color.swatch }]} />}
                     <T style={{ flex: 1 }}>{text}</T>
@@ -67,7 +71,7 @@ export function Elimination({ day, update }: P) {
                   </Pressable>
                   {open === e.id && (
                     <View style={{ gap: 14, paddingBottom: 18 }}>
-                      <Stepper label="Time" value={e.time} onMove={(m) => edit(kind, e.id, { time: moveClock(e.time, m) })} />
+                      <TimeWheel value={e.time} onChange={(time) => edit(kind, e.id, { time })} />
                       {kind === 'stool' && (<>
                         <T v="label">Consistency</T>
                         <Chips options={STOOL_TYPES.slice(1).map((label, n) => ({ id: String(n + 1), label }))} value={e.type ? String(e.type) : undefined}
