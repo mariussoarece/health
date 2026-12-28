@@ -9,7 +9,7 @@ import { drinkTotals, volume } from './drinks';
 import { recorded } from './recorded';
 import { levelOf, stoolGap } from './stool';
 import { drinkTrend, trends, vitalScore } from './trend';
-import { FIELDS, hasEntries } from './schema';
+import { FIELDS, toggleCraving, hasEntries } from './schema';
 import { CHOICE_RULES } from './signs';
 import { emptyDay, type Day, type Settings } from './types';
 import { unionHours } from '../watch/sleep';
@@ -178,6 +178,12 @@ describe('saving many times a day', () => {
     ]);
     expect(wholeDay(d).scales.stress).toBe(2);
     expect(hasEntries(wholeDay(d))).toBe(true);
+  });
+  it('keeps "nothing" apart from real cravings', () => {
+    expect([toggleCraving(['sweet', 'salty'], 'nothing'), toggleCraving(['nothing'], 'sour'), toggleCraving(['nothing'], 'nothing')]).toEqual([['nothing'], ['sour'], []]);
+    const d = save({ ...save(day({ cravings: ['nothing'] }), 'mental', '08:00'), cravings: ['sweet'] }, 'mental', '18:00');
+    expect(wholeDay(d).cravings).toEqual(['sweet']);
+    expect(buildReport(day({ cravings: ['nothing'], choices: { voiceStrength: 'deep' } }), settings).signs).toEqual([]);
   });
   it('uses the latest reading but still warns about a dangerous earlier one', () => {
     let d = save(day({ manual: { systolic: 190, diastolic: 100 } }), 'vitals', '08:00');

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { clock } from '../lib/dates';
 import {
   ABDOMEN_REGIONS, ABDOMEN_STATES, FIELDS, PAIN_AREAS, STOOL_COLORS, STOOL_TYPES, URINE_COLORS, VITALS,
-  labelOf, type Vital,
+  labelOf, toggleCraving, type Vital,
 } from '../lib/schema';
 import { connectWatch, newId, useDay, useSettings, without } from '../lib/store';
 import type { Day, SectionId, StoolEntry, UrineEntry } from '../lib/types';
@@ -26,7 +26,7 @@ export function Questions({ id, day, update }: P & { id: SectionId }) {
             <TextInput multiline value={day.notes[f.id] ?? ''} accessibilityLabel={f.label} placeholder={f.placeholder} placeholderTextColor={C.soft} style={s.note}
               onChangeText={(text) => update((d) => ({ notes: text.trim() ? { ...d.notes, [f.id]: text } : without(d.notes, f.id) }))} />
           ) : f.kind === 'cravings' ? (
-            <Chips options={f.options} value={day.cravings} onPick={(c) => update((d) => ({ cravings: d.cravings.includes(c) ? d.cravings.filter((x) => x !== c) : [...d.cravings, c] }))} />
+            <Chips options={f.options} value={day.cravings} onPick={(c) => update((d) => ({ cravings: toggleCraving(d.cravings, c) }))} />
           ) : (
             <Chips options={f.options} value={day.choices[f.id]} onPick={(c) => update((d) => ({ choices: toggle(d.choices, f.id, c) }))} />
           )}

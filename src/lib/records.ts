@@ -1,4 +1,4 @@
-import { ABDOMEN_REGIONS, ABDOMEN_STATES, FIELDS, PAIN_AREAS, VITALS, labelOf } from './schema';
+import { ABDOMEN_REGIONS, ABDOMEN_STATES, FIELDS, NO_CRAVING, PAIN_AREAS, VITALS, labelOf } from './schema';
 import { emptyDay, type Day, type SavedRecord, type SavedValues, type SectionId } from './types';
 
 /**
@@ -55,9 +55,11 @@ export function wholeDay(day: Day): Day {
   const parts = [...[...day.records].sort((a, b) => a.time.localeCompare(b.time)).map(asDay), day];
   const merge = <K extends 'choices' | 'scales' | 'notes' | 'abdomen' | 'pain' | 'manual'>(k: K): Day[K] =>
     Object.assign({}, ...parts.map((p) => p[k]));
+  const cravings = [...new Set(parts.flatMap((p) => p.cravings))];
   return {
     ...day, choices: merge('choices'), scales: merge('scales'), notes: merge('notes'), abdomen: merge('abdomen'),
-    pain: merge('pain'), manual: merge('manual'), cravings: [...new Set(parts.flatMap((p) => p.cravings))],
+    pain: merge('pain'), manual: merge('manual'), // "Nothing" in the morning no longer holds once a craving was saved later.
+    cravings: cravings.length > 1 ? cravings.filter((c) => c !== NO_CRAVING) : cravings,
   };
 }
 

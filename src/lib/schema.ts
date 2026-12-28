@@ -10,6 +10,11 @@ export type Field =
 const o = (id: string, label: string, swatch?: string): Option => ({ id, label, swatch });
 const yesNo = [o('no', 'No'), o('yes', 'Yes')];
 
+/** An answer of its own: it cannot be picked together with a craving. */
+export const NO_CRAVING = 'nothing';
+export const toggleCraving = (now: string[], id: string): string[] =>
+  now.includes(id) ? now.filter((x) => x !== id) : id === NO_CRAVING ? [id] : [...now.filter((x) => x !== NO_CRAVING), id];
+
 export const SECTIONS: { id: SectionId; title: string; hint: string }[] = [
   { id: 'food', title: 'Food & Hydration', hint: 'What you ate and drank, hour by hour' },
   { id: 'mental', title: 'Thoughts', hint: 'Your day in words, mood, energy, cravings' },
@@ -46,8 +51,8 @@ export const FIELDS: Partial<Record<SectionId, Field[]>> = {
     { kind: 'scale', id: 'happiness', label: 'Happiness', low: 'Low', high: 'Very happy' },
     { kind: 'scale', id: 'energyAfterEating', label: 'Energy after eating', low: 'Very sleepy', high: 'Energized' },
     { kind: 'scale', id: 'generalEnergy', label: 'General energy', low: 'Drained', high: 'Full of energy' },
-    { kind: 'choice', id: 'voiceStrength', label: 'Voice', options: [o('steady', 'Steady'), o('weak', 'Weak'), o('strained', 'Tense or shaky')] },
-    { kind: 'cravings', id: 'cravings', label: 'Cravings', options: [o('sweet', 'Sweet'), o('salty', 'Salty'), o('sour', 'Sour'), o('bitter', 'Bitter'), o('spicy', 'Spicy')] },
+    { kind: 'choice', id: 'voiceStrength', label: 'Voice', options: [o('steady', 'Steady'), o('deep', 'Deep'), o('weak', 'Weak'), o('strained', 'Tense or shaky')] },
+    { kind: 'cravings', id: 'cravings', label: 'Cravings', options: [o(NO_CRAVING, 'Nothing'), o('sweet', 'Sweet'), o('salty', 'Salty'), o('sour', 'Sour'), o('bitter', 'Bitter'), o('spicy', 'Spicy')] },
   ],
 };
 
