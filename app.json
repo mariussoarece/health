@@ -1,19 +1,19 @@
 {
   "expo": {
-    "name": "Health",
-    "slug": "health",
-    "scheme": "health",
+    "name": "Bodylore",
+    "slug": "bodylore",
+    "scheme": "bodylore",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "com.mariussoarece.health",
+      "bundleIdentifier": "com.mariussoarece.bodylore",
       "supportsTablet": true,
       "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
     },
     "android": {
-      "package": "com.mariussoarece.health",
+      "package": "com.mariussoarece.bodylore",
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#27366F",
@@ -42,7 +42,7 @@
       [
         "@kingstinct/react-native-healthkit",
         {
-          "NSHealthShareUsageDescription": "Health reads your watch measurements (heart rate, blood pressure, breathing, temperature, oxygen, glucose, waist and sleep) to fill in your daily log.",
+          "NSHealthShareUsageDescription": "Bodylore reads your watch measurements (heart rate, blood pressure, breathing, temperature, oxygen, glucose, waist and sleep) to fill in your daily log.",
           "NSHealthUpdateUsageDescription": false,
           "background": false
         }

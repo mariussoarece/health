@@ -76,7 +76,8 @@ export default function SettingsScreen() {
         </Panel>
         <Panel style={{ paddingVertical: 16, gap: 10 }}>
           <T v="label">What this app is not</T>
-          <T>It does not diagnose. The ranges are for resting adults, not for children or pregnancy, and your doctor’s targets for you come first.</T>
+          <T>Bodylore is a wellness journal, not a medical device. It does not diagnose, treat, cure or prevent any illness. Ask a doctor before making any decision about your health.</T>
+          <T>The ranges are for resting adults, not for children or pregnancy, and your doctor’s targets for you come first.</T>
         </Panel>
         {sure ? (
           <Panel style={{ paddingVertical: 16, gap: 12 }}>

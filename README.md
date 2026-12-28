@@ -1,4 +1,4 @@
-# Health
+# Bodylore
 
 A daily health log for iPhone and Android. You fill in what you notice during the day; every day at 21:00 a message opens the day's report, or the log if nothing was filled in yet.
 
@@ -56,4 +56,6 @@ The sign tables in `signs.ts` are a simplified reading of each tradition and hav
 ## Before publishing in the stores
 
 - Google Play asks for a Health Connect declaration and a privacy policy; Apple asks for a privacy policy for apps that use HealthKit.
-- `com.mariussoarece.health` in `app.json` is the app's permanent id. Change it before the first upload if you want another.
+- The store name is "Bodylore: Body Journal"; under the icon it is "Bodylore".
+- `com.mariussoarece.bodylore` in `app.json` is the app's permanent id. It cannot change after the first upload.
+- Both store descriptions should say that Bodylore is not a medical device and does not diagnose, treat, cure or prevent any illness.
