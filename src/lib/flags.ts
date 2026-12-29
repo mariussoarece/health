@@ -54,7 +54,7 @@ export function readFlags(day: Day, gap?: StoolGap): Flag[] {
 
   if (gap?.level === 3) soon('Constipation', 'More than three days without a stool. Water, fiber and walking often help. Get medical help now if you also have strong belly pain, vomiting, a swollen belly or cannot pass gas. See a doctor if it keeps coming back.');
 
-  const lump = Object.values(day.abdomen).includes('lump'), belly = Object.values(day.abdomen).includes('painful');
+  const lump = Object.values(day.abdomen).includes('lump'), belly = Object.values(day.abdomen).includes('painful') || day.pain.abdomen >= 4;
   if (lump) soon('A lump in the abdomen', 'Have a doctor examine it. Go today if it hurts, is hard or cannot be pushed back.');
   if (belly) soon('Abdominal pain', 'Get emergency care if it is severe, came on suddenly, or comes with fever, vomiting, a rigid belly or blood.');
   if (day.pain.chest) now('Chest pain', 'If it is new, feels like pressure or tightness, spreads to the arm, jaw or back, or comes with sweating or shortness of breath, call emergency services now. Otherwise ask a doctor about it.');

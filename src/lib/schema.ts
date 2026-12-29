@@ -79,11 +79,23 @@ export const ABDOMEN_REGIONS = [
 export const ABDOMEN_STATES = [
   o('soft', 'Soft'), o('tight', 'Tight'), o('bloated', 'Bloated'), o('tender', 'Tender'), o('painful', 'Painful'), o('lump', 'A lump'),
 ];
-export const PAIN_AREAS = [
-  o('head', 'Head'), o('throat', 'Throat'), o('neck', 'Neck and shoulders'), o('chest', 'Chest'),
-  o('upperBack', 'Upper back'), o('lowerBack', 'Lower back'), o('pelvis', 'Pelvis'), o('arms', 'Arms and hands'),
-  o('joints', 'Joints'), o('legs', 'Legs and feet'),
+/** Places in the middle of the body. */
+export const PAIN_CENTER = [
+  o('head', 'Head'), o('throat', 'Throat'), o('neckOnly', 'Neck'), o('chest', 'Chest'), o('upperBack', 'Upper back'),
+  o('lowerBack', 'Lower back'), o('abdomen', 'Abdomen'), o('pelvis', 'Pelvis'), o('joints', 'Joints'),
 ];
+/** Places that exist twice, from the shoulder down. `group` is what they count as in the report. */
+export const PAIN_SIDES = [
+  { part: 'Shoulder', group: 'neck' },
+  ...['Arm', 'Elbow', 'Forearm', 'Wrist', 'Hand'].map((part) => ({ part, group: 'arms' })),
+  ...['Hip', 'Thigh', 'Knee', 'Shin', 'Calf', 'Ankle', 'Heel', 'Foot'].map((part) => ({ part, group: 'legs' })),
+].map(({ part, group }) => ({ part, group, right: o(`right${part}`, `Right ${part.toLowerCase()}`), left: o(`left${part}`, `Left ${part.toLowerCase()}`) }));
+/** No longer offered, but days saved with them must stay readable. */
+export const PAIN_OLD = [o('neck', 'Neck and shoulders'), o('arms', 'Arms and hands'), o('legs', 'Legs and feet')];
+export const PAIN_AREAS = [...PAIN_CENTER, ...PAIN_SIDES.flatMap((x) => [x.right, x.left]), ...PAIN_OLD];
+/** Several sore places on the same limbs are one sign, not many. */
+export const painGroup = (area: string): string =>
+  area === 'neckOnly' ? 'neck' : PAIN_SIDES.find((x) => x.right.id === area || x.left.id === area)?.group ?? area;
 
 export type Vital = {
   id: VitalId; label: string; unit: string; typical: string;

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { clock } from '../lib/dates';
 import {
-  ABDOMEN_REGIONS, ABDOMEN_STATES, FIELDS, PAIN_AREAS, STOOL_COLORS, STOOL_TYPES, URINE_COLORS, VITALS,
+  ABDOMEN_REGIONS, ABDOMEN_STATES, FIELDS, PAIN_AREAS, PAIN_CENTER, PAIN_OLD, PAIN_SIDES, STOOL_COLORS, STOOL_TYPES, URINE_COLORS, VITALS,
   labelOf, toggleCraving, type Vital,
 } from '../lib/schema';
 import { connectWatch, newId, useDay, useSettings, without } from '../lib/store';
@@ -96,6 +96,16 @@ export function Elimination({ day, update }: P) {
 
 export function Physical({ day, update }: P) {
   const [region, setRegion] = useState<string>(), [area, setArea] = useState<string>();
+  const pick = (a: string) => setArea(a === area ? undefined : a);
+  const center = [...PAIN_CENTER, ...PAIN_OLD.filter((a) => day.pain[a.id])];
+  // Opens right under the place that was tapped.
+  const level = area && (
+    <View style={{ gap: 14 }}>
+      <T v="label">{labelOf(PAIN_AREAS, area)}</T>
+      <Scale label={labelOf(PAIN_AREAS, area)!} low="Barely there" high="Worst possible" value={day.pain[area]} onPick={(n) => update((d) => ({ pain: toggle(d.pain, area, n) }))} />
+      {!!day.pain[area] && <Pressable accessibilityRole="button" hitSlop={8} onPress={() => { update((d) => ({ pain: without(d.pain, area) })); setArea(undefined); }}><T v="label" style={{ color: C.soft }}>No pain here</T></Pressable>}
+    </View>
+  );
   return (
     <>
       <View style={{ gap: 10 }}>
@@ -124,13 +134,28 @@ export function Physical({ day, update }: P) {
         <T v="heading">Pain</T>
         <T v="small">Tap where it hurts, then how much.</T>
         <Panel style={{ paddingVertical: 16, gap: 14 }}>
-          <Chips value={[...Object.keys(day.pain), ...(area ? [area] : [])]} onPick={(a) => setArea(a === area ? undefined : a)}
-            options={PAIN_AREAS.map((a) => ({ ...a, label: day.pain[a.id] ? `${a.label} ${day.pain[a.id]}` : a.label }))} />
-          {area && (<>
-            <T v="label">{labelOf(PAIN_AREAS, area)}</T>
-            <Scale label={labelOf(PAIN_AREAS, area)!} low="Barely there" high="Worst possible" value={day.pain[area]} onPick={(n) => update((d) => ({ pain: toggle(d.pain, area, n) }))} />
-            {!!day.pain[area] && <Pressable accessibilityRole="button" hitSlop={8} onPress={() => { update((d) => ({ pain: without(d.pain, area) })); setArea(undefined); }}><T v="label" style={{ color: C.soft }}>No pain here</T></Pressable>}
-          </>)}
+          <Chips value={[...Object.keys(day.pain), ...(area ? [area] : [])]} onPick={pick}
+            options={center.map((a) => ({ ...a, label: day.pain[a.id] ? `${a.label} ${day.pain[a.id]}` : a.label }))} />
+          {center.some((a) => a.id === area) && level}
+        </Panel>
+        <Panel>
+          {PAIN_SIDES.map(({ part, right, left }, i) => (
+            <View key={part} style={i > 0 && s.divided}>
+              <View style={s.sides}>
+                <T style={{ flex: 1 }}>{part}</T>
+                {([['Right', right], ['Left', left]] as const).map(([side, a]) => {
+                  const n = day.pain[a.id];
+                  return (
+                    <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={`${a.label}: ${n ? `pain ${n} of 10` : 'no pain logged'}`} accessibilityState={{ expanded: area === a.id }}
+                      onPress={() => pick(a.id)} style={({ pressed }) => [s.side, !!n && { backgroundColor: C.turmeric }, area === a.id && { borderColor: C.indigo }, pressed && { opacity: 0.7 }]}>
+                      <T style={!!n && { fontFamily: F.bold }}>{n ? `${side} ${n}` : side}</T>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {(area === right.id || area === left.id) && <View style={{ paddingBottom: 18 }}>{level}</View>}
+            </View>
+          ))}
         </Panel>
       </View>
     </>
@@ -209,6 +234,8 @@ const s = StyleSheet.create({
   entry: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(26,33,68,.28)' },
   belly: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  sides: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 60 },
+  side: { width: 92, height: 44, borderRadius: 22, borderWidth: 2, borderColor: 'transparent', backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
   region: { flexBasis: '32%', flexGrow: 1, height: 74, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 2, borderColor: 'transparent' },
   vital: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
   number: { width: 86, height: 46, borderRadius: 8, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.surface, textAlign: 'right', paddingHorizontal: 10, fontFamily: F.bold, fontSize: 20, color: C.ink },

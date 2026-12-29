@@ -1,4 +1,4 @@
-import { ABDOMEN_REGIONS, PAIN_AREAS, labelOf, vitalValue } from './schema';
+import { ABDOMEN_REGIONS, PAIN_AREAS, labelOf, painGroup, vitalValue } from './schema';
 import type { StoolGap } from './stool';
 import type { Day, OrganId, Settings, TraditionId } from './types';
 
@@ -164,11 +164,17 @@ export function readSigns(day: Day, settings: Settings, gap?: StoolGap): Sign[] 
     const where = labelOf(ABDOMEN_REGIONS, region)!.toLowerCase();
     add([`${state === 'lump' ? 'a lump in the' : state} abdomen (${where})`, organs, ...s.reading]);
   }
-  for (const [area, level] of Object.entries(day.pain)) {
-    if (level < 4) continue;
+  const pains = new Map<string, { level: number; where: string[] }>();
+  for (const { id, label } of PAIN_AREAS) {
+    const level = day.pain[id];
+    if (!level || level < 4) continue;
+    const cur = pains.get(painGroup(id));
+    pains.set(painGroup(id), { level: Math.max(level, cur?.level ?? 0), where: [...(cur?.where ?? []), label.toLowerCase()] });
+  }
+  for (const [area, { level, where }] of pains) {
     const organs: Organs = {};
     for (const r of PAIN_ORGANS[area] ?? []) organs[r] = level >= 7 ? 2 : 1;
-    add([`pain ${level}/10 (${labelOf(PAIN_AREAS, area)!.toLowerCase()})`, organs, 'vata', 'stasis', 'sauda', 'oketsu']);
+    add([`pain ${where.length > 1 ? 'up to ' : ''}${level}/10 (${where.join(', ')})`, organs, 'vata', 'stasis', 'sauda', 'oketsu']);
   }
 
   const v = (id: Parameters<typeof vitalValue>[1]) => vitalValue(day, id);

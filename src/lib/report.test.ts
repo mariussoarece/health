@@ -9,7 +9,7 @@ import { drinkTotals, volume } from './drinks';
 import { recorded } from './recorded';
 import { levelOf, stoolGap } from './stool';
 import { drinkTrend, trends, vitalScore } from './trend';
-import { FIELDS, toggleCraving, hasEntries } from './schema';
+import { FIELDS, PAIN_AREAS, toggleCraving, hasEntries } from './schema';
 import { CHOICE_RULES } from './signs';
 import { emptyDay, type Day, type Settings } from './types';
 import { unionHours } from '../watch/sleep';
@@ -66,6 +66,16 @@ describe('report', () => {
   it('highlights only what a tradition links, never an organ for a measurement such as glucose', () => {
     expect(organs({ manual: { systolic: 170, glucose: 200, oxygen: 85, breathing: 28 } })).toEqual([]);
     expect(organs({ manual: { heartRate: 110 } })).toEqual(['heart']);
+  });
+  it('keeps left and right pain apart, counts one limb as one sign, and still reads old days', () => {
+    const labels = (pain: Day['pain']) => buildReport(day({ pain }), settings).signs.map((x) => x.label);
+    expect(labels({ leftKnee: 6, rightKnee: 4, leftShin: 3 })).toEqual(['pain up to 6/10 (right knee, left knee)']);
+    expect(labels({ rightElbow: 5, leftHeel: 5 })).toEqual(['pain 5/10 (right elbow)', 'pain 5/10 (left heel)']);
+    expect(labels({ neck: 5 })).toEqual(['pain 5/10 (neck and shoulders)']);
+    expect(labels({ neckOnly: 5 })).toEqual(['pain 5/10 (neck)']);
+    expect(new Set(PAIN_AREAS.map((a) => a.id)).size).toBe(PAIN_AREAS.length);
+    expect(flags({ pain: { abdomen: 3 } })).toEqual([]);
+    expect(flags({ pain: { abdomen: 4 } })).toEqual(['Abdominal pain']);
   });
   it('names no disease in any warning', () => {
     const days: Partial<Day>[] = [
