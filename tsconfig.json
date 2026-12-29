@@ -1,5 +1,13 @@
 {
   "extends": "expo/tsconfig.base",
-  "compilerOptions": { "strict": true, "types": ["react-native"] },
-  "include": ["src", "expo-env.d.ts", "global.d.ts"]
+  "compilerOptions": {
+    "strict": true,
+    "types": [
+      "react-native"
+    ]
+  },
+  "include": [
+    "src",
+    "global.d.ts"
+  ]
 }

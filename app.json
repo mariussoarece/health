@@ -10,7 +10,9 @@
     "ios": {
       "bundleIdentifier": "com.mariussoarece.bodylore",
       "supportsTablet": true,
-      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.mariussoarece.bodylore",
@@ -33,12 +35,29 @@
         "android.permission.health.READ_SLEEP"
       ]
     },
-    "web": { "favicon": "./assets/favicon.png", "bundler": "metro", "output": "single" },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
     "plugins": [
       "expo-router",
       "expo-font",
-      ["expo-build-properties", { "android": { "minSdkVersion": 26 } }],
-      ["expo-notifications", { "color": "#27366F", "enableRemoteNotifications": false }],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#27366F",
+          "enableRemoteNotifications": false
+        }
+      ],
       [
         "@kingstinct/react-native-healthkit",
         {
@@ -49,6 +68,18 @@
       ],
       "react-native-health-connect"
     ],
-    "experiments": { "typedRoutes": false }
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "9a52443b-bf5f-4046-a47b-986be1bfa264"
+      }
+    }
   }
 }
