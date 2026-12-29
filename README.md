@@ -58,4 +58,4 @@ The sign tables in `signs.ts` are a simplified reading of each tradition and hav
 - Google Play asks for a Health Connect declaration and a privacy policy; Apple asks for a privacy policy for apps that use HealthKit.
 - The store name is "Bodylore: Body Journal"; under the icon it is "Bodylore".
 - `com.mariussoarece.bodylore` in `app.json` is the app's permanent id. It cannot change after the first upload.
-- Both store descriptions should say that Bodylore is not a medical device and does not diagnose, treat, cure or prevent any illness.
+- `store/listing.md` has the texts and form answers for both stores. `store/privacy.html` is the privacy policy; publish it at https://myritmio.com/bodylore/, the address the app opens from Settings.

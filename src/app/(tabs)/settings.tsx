@@ -8,6 +8,9 @@ import { connectWatch, eraseAll, refresh, updateSettings, useSettings } from '..
 import { askPermission, getPermission, type Permission } from '../../reminder';
 import * as watch from '../../watch';
 
+/** The page is `store/privacy.html`. The same address goes into both stores. */
+const PRIVACY_POLICY = 'https://myritmio.com/bodylore/';
+
 export default function SettingsScreen() {
   const settings = useSettings();
   const [permission, setPermission] = useState<Permission>(), [can, setCan] = useState(false);
@@ -73,10 +76,11 @@ export default function SettingsScreen() {
         <Panel style={{ paddingVertical: 16, gap: 10 }}>
           <T v="label">Privacy</T>
           <T>Everything you log, and everything read from your watch, stays on this phone. The app has no account and no server. Removing the app removes the data.</T>
+          <Button quiet label="Read the privacy policy" onPress={() => { Linking.openURL(PRIVACY_POLICY).catch(() => {}); }} />
         </Panel>
         <Panel style={{ paddingVertical: 16, gap: 10 }}>
           <T v="label">What this app is not</T>
-          <T>Bodylore is a wellness journal, not a medical device. It does not diagnose, treat, cure or prevent any illness. Ask a doctor before making any decision about your health.</T>
+          <T>Bodylore is a wellness journal, not a medical device. It does not diagnose, treat, cure, or prevent any medical condition. Ask a doctor before making any decision about your health.</T>
           <T>The ranges are for resting adults, not for children or pregnancy, and your doctor’s targets for you come first.</T>
         </Panel>
         {sure ? (
