@@ -19,7 +19,7 @@ export type Report = {
   organs: { id: OrganId; because: string[] }[];
 };
 
-/** An organ turns red at this total weight: one strong sign or two weaker ones. */
+/** An area is highlighted at this total weight: one strong sign or two weaker ones. */
 export const ORGAN_THRESHOLD = 2;
 
 export function vitalRange(v: Vital, settings: Settings): { low?: number; high?: number } {
@@ -81,11 +81,14 @@ export function buildReport(raw: Day, settings: Settings, gap?: StoolGap): Repor
   });
 
   const weight = new Map<OrganId, { total: number; because: string[] }>();
-  for (const s of signs)
+  for (const s of signs) {
+    // The outline shows what the traditions link, so a sign that none of them reads (blood pressure, glucose) stays out.
+    if (!Object.keys(s.reading).length) continue;
     for (const [organ, w] of Object.entries(s.organs) as [OrganId, number][]) {
       const cur = weight.get(organ) ?? { total: 0, because: [] };
       weight.set(organ, { total: cur.total + w, because: [...cur.because, s.label] });
     }
+  }
   const organs = [...weight]
     .filter(([, x]) => x.total >= ORGAN_THRESHOLD)
     .sort((a, b) => b[1].total - a[1].total)

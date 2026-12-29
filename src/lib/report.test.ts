@@ -33,7 +33,7 @@ const organs = (d: Partial<Day>) => buildReport(day(d), settings).organs.map((o)
 const flags = (d: Partial<Day>) => buildReport(day(d), settings).flags.map((f) => f.title);
 
 describe('report', () => {
-  it('an empty day is empty: no signs, flags or red organs', () => {
+  it('an empty day is empty: no signs, flags or highlighted areas', () => {
     const r = buildReport(emptyDay(), settings);
     expect(r.empty).toBe(true);
     expect([r.signs, r.flags, r.organs, r.measures]).toEqual([[], [], [], []]);
@@ -48,7 +48,7 @@ describe('report', () => {
     expect(r.signs).toEqual([]); expect(r.flags).toEqual([]); expect(r.organs).toEqual([]);
     expect(r.measures.filter((m) => m.state === 'low' || m.state === 'high')).toEqual([]);
   });
-  it('one weak sign never colors an organ, two do', () => {
+  it('one weak sign never highlights an area, two do', () => {
     expect(organs({ choices: { darkCircles: 'yes' } })).toEqual([]);
     expect(organs({ choices: { darkCircles: 'yes', eyeShape: 'puffy' } })).toEqual(['kidneys']);
   });
@@ -56,15 +56,36 @@ describe('report', () => {
     expect(organs({ urine: [1, 2, 3].map((n) => ({ id: `${n}`, time: '08:00', color: 'dark' })) })).toEqual([]);
   });
   it('applies the range edges', () => {
-    expect(organs({ manual: { systolic: 129, diastolic: 79 } })).toEqual([]);
-    expect(organs({ manual: { systolic: 130, diastolic: 79 } })).toEqual(['heart']);
-    expect(organs({ manual: { glucose: 100 } })).toEqual(['pancreas']);
+    const out = (manual: Day['manual']) => buildReport(day({ manual }), settings).measures.filter((m) => m.state === 'high').map((m) => m.id);
+    expect(out({ systolic: 119, glucose: 99 })).toEqual([]);
+    expect(out({ systolic: 130, glucose: 100 })).toEqual(['systolic', 'glucose']);
     expect(organs({ manual: { waist: 90 } })).toEqual([]);
     expect(buildReport(day({ manual: { waist: 90 } }), settings).measures[0].state).toBe('high');
     expect(buildReport(day({ manual: { waist: 90 } }), { ...settings, heightCm: undefined }).measures[0].state).toBe('none');
   });
-  it('raises medical flags', () => {
-    expect(flags({ manual: { systolic: 180, diastolic: 120 } })).toEqual(['High blood pressure']);
+  it('highlights only what a tradition links, never an organ for a measurement such as glucose', () => {
+    expect(organs({ manual: { systolic: 170, glucose: 200, oxygen: 85, breathing: 28 } })).toEqual([]);
+    expect(organs({ manual: { heartRate: 110 } })).toEqual(['heart']);
+  });
+  it('names no disease in any warning', () => {
+    const days: Partial<Day>[] = [
+      ...[{ systolic: 131 }, { systolic: 150 }, { systolic: 190 }, { oxygen: 93 }, { oxygen: 85 }, { glucose: 50 }, { glucose: 65 }, { glucose: 110 },
+        { glucose: 130 }, { glucose: 260 }, { temperature: 34 }, { temperature: 38.5 }, { temperature: 40 }, { heartRate: 35 }, { heartRate: 130 }, { breathing: 28 }].map((manual) => ({ manual })),
+      ...['black', 'red', 'pale'].map((color) => ({ stool: [{ id: 'a', time: '07:00', color }] })),
+      ...['red', 'brown'].map((color) => ({ urine: [{ id: 'a', time: '07:00', color }] })),
+      { choices: { skin: 'yellowish' } }, { abdomen: { navel: 'lump' } }, { abdomen: { navel: 'painful' } }, { pain: { chest: 5, head: 9 } }, { scales: { happiness: 1 } },
+    ];
+    for (const d of days) {
+      const found = buildReport(day(d), settings).flags;
+      expect(found.length, JSON.stringify(d)).toBeGreaterThan(0);
+      for (const f of found) {
+        expect(`${f.title} ${f.text}`).not.toMatch(/diabet|hypotherm|jaundice|hypertens|stage \d|infection|stones|disease|bleeding|bile/i);
+        expect(f.text).toMatch(/doctor|emergency|medical help/i);
+      }
+    }
+  });
+  it('raises warnings', () => {
+    expect(flags({ manual: { systolic: 180, diastolic: 120 } })).toEqual(['Blood pressure well above the usual range']);
     expect(flags({ manual: { systolic: 181 } })).toEqual(['Very high blood pressure']);
     expect(flags({ manual: { oxygen: 89 } })).toEqual(['Low oxygen']);
     expect(flags({ pain: { chest: 1 } })).toEqual(['Chest pain']);

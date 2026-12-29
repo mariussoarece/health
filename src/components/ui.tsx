@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import type { Option } from '../lib/schema';
 
-/** Indigo for ink and structure, turmeric for what you picked, red only for what is out of range. */
+/** Indigo for ink and structure, turmeric for what you picked, red only for what is out of range, periwinkle for areas on the body. */
 export const C = {
   bg: '#EFF1F8', surface: '#FFFFFF', ink: '#1A2144', soft: '#5A6284', line: '#D5D9E8',
-  indigo: '#27366F', wash: '#DEE3F3', turmeric: '#F2B632', red: '#C9302C', redWash: '#FBE9E7',
+  indigo: '#27366F', wash: '#DEE3F3', turmeric: '#F2B632', red: '#C9302C', redWash: '#FBE9E7', area: '#7F8DCB',
 };
 export const F = { regular: 'AlegreyaSans_400Regular', medium: 'AlegreyaSans_500Medium', bold: 'AlegreyaSans_700Bold', heavy: 'AlegreyaSans_800ExtraBold' };
 

@@ -73,8 +73,8 @@ export default function ReportScreen() {
           <View style={{ gap: 12 }}>
             <T v="heading">Your body today</T>
             <T v="small">{r.organs.length
-              ? 'Red marks an organ that several of today’s signs, or one strong sign, are linked to. Some links are medical, others traditional. It does not mean the organ is ill.'
-              : 'No organ gathered enough signs today to be marked.'}</T>
+              ? 'Highlighted: areas the traditions link to today’s signs. It does not mean that anything is wrong there.'
+              : 'The traditions link no area strongly to today’s signs.'}</T>
             <Panel style={{ paddingHorizontal: 4, paddingVertical: 14 }}><BodyMap organs={r.organs.map((o) => o.id)} /></Panel>
             {r.organs.length > 0 && (
               <Panel>

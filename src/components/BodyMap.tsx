@@ -61,18 +61,18 @@ export function BodyMap({ organs }: { organs: OrganId[] }) {
   const labels = [-1, 1].flatMap((side) => spread(organs.filter((o) => SHAPES[o].side === side)));
   return (
     <Svg viewBox="0 0 380 524" style={{ width: '100%', aspectRatio: 380 / 524 }} accessibilityRole="image"
-      accessibilityLabel={organs.length ? `Body outline with these organs in red: ${organs.map((o) => ORGANS[o]).join(', ')}` : 'Body outline with no organs in red'}>
+      accessibilityLabel={organs.length ? `Body outline with these areas highlighted: ${organs.map((o) => ORGANS[o]).join(', ')}` : 'Body outline with nothing highlighted'}>
       <Path d={OUTLINE} fill={C.bg} stroke={C.indigo} strokeWidth={2} strokeLinejoin="round" />
       <G transform={`translate(${CX} 0)`}>
         {ORDER.filter((o) => organs.includes(o)).map((o) => {
           const { d, stroke } = SHAPES[o];
-          // A thin light edge keeps neighbouring red organs apart.
+          // A thin light edge keeps neighbouring areas apart.
           return stroke
             ? <G key={o}>
                 <Path d={d} fill="none" stroke={C.bg} strokeWidth={stroke + 3} strokeLinecap="round" strokeLinejoin="round" />
-                <Path d={d} fill="none" stroke={C.red} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
+                <Path d={d} fill="none" stroke={C.area} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
               </G>
-            : <Path key={o} d={d} fill={C.red} stroke={C.bg} strokeWidth={1.5} strokeLinejoin="round" />;
+            : <Path key={o} d={d} fill={C.area} stroke={C.bg} strokeWidth={1.5} strokeLinejoin="round" />;
         })}
       </G>
       {labels.map(({ id, y }) => {

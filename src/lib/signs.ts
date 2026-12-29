@@ -8,7 +8,8 @@ export type Sign = { label: string; organs: Organs; reading: Reading };
 
 /**
  * One rule per sign: [text, organs with weight, Ayurveda, Chinese, Unani, Kampo].
- * Weight 2 colors an organ on its own; weight 1 needs a second sign.
+ * Weight 2 highlights an area on its own; weight 1 needs a second sign.
+ * Organs count only on signs that at least one tradition reads.
  * Red-flag advice lives in flags.ts, not here.
  */
 type Row = [string, Organs, string?, string?, string?, string?];

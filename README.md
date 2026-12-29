@@ -29,7 +29,7 @@ npm run typecheck
 | --- | --- |
 | `src/lib/schema.ts` | Every question, option and typical range |
 | `src/lib/records.ts` | Saving a section many times a day, and which record the report uses |
-| `src/lib/signs.ts` | Which answer counts as a sign, which organs it links to, how each tradition reads it |
+| `src/lib/signs.ts` | Which answer counts as a sign, which areas it links to, how each tradition reads it |
 | `src/lib/patterns.ts` | The text for Ayurveda, Chinese medicine, Unani and Kampo |
 | `src/lib/flags.ts` | Findings that need a doctor, whatever the traditions say |
 | `src/lib/report.ts` | Puts the report together |
@@ -46,7 +46,8 @@ npm run typecheck
 ## How the report decides
 
 - Messages are planned 60 days ahead and topped up each time the app is opened. After 60 days without opening it, they stop.
-- An organ turns red at a total weight of 2: one strong sign, or two weaker ones.
+- An area of the body is highlighted at a total weight of 2: one strong sign, or two weaker ones. Signs that no tradition reads, such as blood pressure and glucose, do not highlight anything.
+- The report is worded as a wellness journal: it names no disease and guesses no cause. Keep it that way in new texts, or the stores may treat the app as medical.
 - Each tradition shows the pattern with the most signs, and a second one if at least two signs support it.
 - Typed values win over watch values. Clearing a typed value brings the watch value back.
 - Glucose is taken from the phone only when it is marked as fasting (Android) or before a meal in the morning (iPhone).

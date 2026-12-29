@@ -53,7 +53,7 @@ Contact email: bodylore@myritmio.com
 
 **Health apps declaration, features:** Nutrition and Weight Management; Sleep Management; Stress Management, Relaxation, Mental Acuity.
 
-Read this before you submit it: the report also marks organs in red and shows warnings such as "Fasting glucose in the diabetes range". Google may see that as a medical feature (for example a symptom checker). The answers must describe the app as it is when you submit, so settle this first.
+The report names no disease, highlights areas in a neutral color and tells people to contact a doctor when a value is far outside the usual. Google decides whether it still counts as a medical app. If the report changes, check that these answers still describe it.
 
 **Health Connect: why each data type is read**
 
