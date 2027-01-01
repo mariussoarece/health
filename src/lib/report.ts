@@ -66,17 +66,18 @@ export function buildReport(raw: Day, settings: Settings, gap?: StoolGap): Repor
   const signs = readSigns(day, settings, gap);
 
   const traditions = TRADITIONS.map((t) => {
-    const found = new Map<string, string[]>();
+    const found = new Map<string, { weight: number; because: string[] }>();
     for (const s of signs) {
       const key = s.reading[t.id];
-      if (key) found.set(key, [...(found.get(key) ?? []), s.label]);
+      const cur = key ? found.get(key) : undefined;
+      if (key) found.set(key, { weight: (cur?.weight ?? 0) + s.weight, because: [...(cur?.because ?? []), s.label] });
     }
     const patterns = [...found]
-      .sort((a, b) => b[1].length - a[1].length)
+      .sort((a, b) => b[1].weight - a[1].weight)
       .slice(0, 2)
       // A second pattern only earns its place with at least two signs behind it.
-      .filter(([, because], i) => i === 0 || because.length > 1)
-      .map(([key, because]) => ({ ...PATTERNS[t.id][key], because }));
+      .filter(([, { because }], i) => i === 0 || because.length > 1)
+      .map(([key, { because }]) => ({ ...PATTERNS[t.id][key], because }));
     return { ...t, patterns };
   });
 

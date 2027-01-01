@@ -4,7 +4,7 @@ import { PATTERNS } from './patterns';
 import { buildReport } from './report';
 import { doshaOf } from './dosha';
 import { journal } from './journal';
-import { asDay, saveSection, wholeDay } from './records';
+import { asDay, editRecord, saveSection, wholeDay } from './records';
 import { drinkTotals, volume } from './drinks';
 import { recorded } from './recorded';
 import { levelOf, stoolGap } from './stool';
@@ -119,9 +119,18 @@ describe('report', () => {
       const f = choices.find((c) => c.id === field)!;
       for (const [option, row] of Object.entries(rules)) {
         expect(f.options.map((x) => x.id), field).toContain(option);
-        row.slice(2).forEach((p, i) => p && expect(PATTERNS[keys[i]], `${field}.${option}`).toHaveProperty(p as string));
+        row.slice(2, 6).forEach((p, i) => p && expect(PATTERNS[keys[i]], `${field}.${option}`).toHaveProperty(p as string));
       }
     }
+  });
+  it('counts a slightly stuffy nose as half a stuffy nose', () => {
+    const lungs = (stuffyNose: string) => organs({ choices: { stuffyNose, skin: 'dry' } }).includes('lungs');
+    expect([lungs('no'), lungs('little'), lungs('yes')]).toEqual([false, false, true]);
+    const first = (stuffyNose: string) => buildReport(day({ choices: { stuffyNose, lips: 'dry' } }), settings);
+    expect(first('little').signs.map((x) => x.weight).sort()).toEqual([0.5, 1]);
+    expect(first('little').traditions[0].patterns[0].because).toEqual(['dry lips']);
+    const score = (stuffyNose: string) => trends(() => day({ choices: { stuffyNose } }), '2026-12-27', settings).find((x) => x.id === 'stuffyNose')!.points[6]!.score;
+    expect(['no', 'little', 'yes'].map(score)).toEqual([0, 0.5, 1]);
   });
   it('watch data alone counts as an entry', () => {
     expect(hasEntries(day({ watch: { sleep: { value: 7, fromWatch: true } } }))).toBe(true);
@@ -199,13 +208,13 @@ describe('watch code in Expo Go', () => {
 describe('saving many times a day', () => {
   const save = (d: Day, section: Parameters<typeof saveSection>[1], time: string): Day => ({ ...d, ...saveSection(d, section, time, time) });
   it('empties only that section, keeps each time, and ignores an empty form', () => {
-    let d = day({ scales: { stress: 8 }, notes: { gracefulThought: 'Sun' }, choices: { lips: 'dry', voiceStrength: 'weak' }, cravings: ['sweet'] });
+    let d = day({ scales: { stress: 8 }, notes: { gracefulThought: 'Sun' }, choices: { lips: 'dry' }, cravings: ['sweet'] });
     d = save(d, 'mental', '08:10');
     expect([d.scales, d.notes, d.cravings, d.choices]).toEqual([{}, {}, [], { lips: 'dry' }]);
     expect(save(d, 'mental', '09:00').records).toHaveLength(1);
     d = save({ ...d, scales: { stress: 2 }, notes: { majorThings: 'New client' } }, 'mental', '19:30');
     expect(journal([['2026-12-27', d]])[0].entries.map((e) => [e.time, e.grateful, e.major, e.rest])).toEqual([
-      ['19:30', undefined, 'New client', 'Stress 2/10'], ['08:10', 'Sun', undefined, 'Stress 8/10, Voice: weak, Cravings: sweet'],
+      ['19:30', undefined, 'New client', 'Stress 2/10'], ['08:10', 'Sun', undefined, 'Stress 8/10, Cravings: sweet'],
     ]);
     expect(wholeDay(d).scales.stress).toBe(2);
     expect(hasEntries(wholeDay(d))).toBe(true);
@@ -215,6 +224,12 @@ describe('saving many times a day', () => {
     const d = save({ ...save(day({ cravings: ['nothing'] }), 'mental', '08:00'), cravings: ['sweet'] }, 'mental', '18:00');
     expect(wholeDay(d).cravings).toEqual(['sweet']);
     expect(buildReport(day({ cravings: ['nothing'], choices: { voiceStrength: 'deep' } }), settings).signs).toEqual([]);
+  });
+  it('keeps a voice answer that was saved under Thoughts, also after that record is edited', () => {
+    const old = { id: 'a', time: '08:00', section: 'mental' as const, values: { scales: { stress: 3 }, choices: { voiceStrength: 'weak' } } };
+    const edited = editRecord(old, () => ({ scales: { stress: 5 } }));
+    expect(edited.values).toEqual({ scales: { stress: 5 }, choices: { voiceStrength: 'weak' } });
+    expect(recorded(day({ records: [edited] }), settings).find((x) => x.id === 'externals')!.items[0].text).toBe('Voice: weak');
   });
   it('uses the latest reading but still warns about a dangerous earlier one', () => {
     let d = save(day({ manual: { systolic: 190, diastolic: 100 } }), 'vitals', '08:00');

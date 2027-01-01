@@ -18,7 +18,7 @@ export const toggleCraving = (now: string[], id: string): string[] =>
 export const SECTIONS: { id: SectionId; title: string; hint: string }[] = [
   { id: 'food', title: 'Food & Hydration', hint: 'What you ate and drank, hour by hour' },
   { id: 'mental', title: 'Thoughts', hint: 'Your day in words, mood, energy, cravings' },
-  { id: 'externals', title: 'Externals', hint: 'Lips, skin, tongue, eyes, voice pitch' },
+  { id: 'externals', title: 'Externals', hint: 'Lips, skin, tongue, eyes, voice' },
   { id: 'internals', title: 'Internals', hint: 'Throat, nose, whites of the eyes' },
   { id: 'vitals', title: 'Vitals', hint: 'From your watch, or typed in' },
   { id: 'physical', title: 'Sensations', hint: 'Abdomen and pain' },
@@ -33,11 +33,12 @@ export const FIELDS: Partial<Record<SectionId, Field[]>> = {
     { kind: 'choice', id: 'tongueCoating', label: 'Tongue coating', options: [o('thin', 'Thin white'), o('none', 'None at all'), o('thick', 'Thick white'), o('yellow', 'Yellow')] },
     { kind: 'choice', id: 'tongueForm', label: 'Tongue form', options: [o('normal', 'Normal'), o('swollen', 'Swollen'), o('toothmarks', 'Tooth marks'), o('thin', 'Thin'), o('cracked', 'Cracked')] },
     { kind: 'choice', id: 'eyes', label: 'Eyes', options: [o('clear', 'Clear'), o('dry', 'Dry'), o('red', 'Red'), o('watery', 'Watery'), o('itchy', 'Itchy')] },
+    { kind: 'choice', id: 'voiceStrength', label: 'Voice', options: [o('steady', 'Steady'), o('deep', 'Deep'), o('weak', 'Weak'), o('strained', 'Tense or shaky')] },
     { kind: 'choice', id: 'voicePitch', label: 'Voice pitch', options: [o('usual', 'As usual'), o('lower', 'Lower'), o('higher', 'Higher'), o('hoarse', 'Hoarse')] },
   ],
   internals: [
     { kind: 'choice', id: 'throatMucus', label: 'Morning mucus in the throat', options: [o('none', 'None'), o('little', 'A little'), o('lot', 'A lot')] },
-    { kind: 'choice', id: 'stuffyNose', label: 'Stuffy nose', options: yesNo },
+    { kind: 'choice', id: 'stuffyNose', label: 'Stuffy nose', options: [o('no', 'No'), o('little', 'A little'), o('yes', 'Yes')] },
     { kind: 'choice', id: 'eyeWhites', label: 'Color of the eye whites', options: [o('white', 'White', '#FBFBF8'), o('reddish', 'Reddish', '#EDB9B4'), o('yellowish', 'Yellowish', '#EBD98A'), o('dull', 'Dull gray', '#C9CBCB')] },
     { kind: 'choice', id: 'eyeShape', label: 'Shape of the eyes', options: [o('usual', 'As usual'), o('puffy', 'Puffy'), o('sunken', 'Sunken')] },
     { kind: 'choice', id: 'darkCircles', label: 'Dark circles', options: yesNo },
@@ -51,7 +52,6 @@ export const FIELDS: Partial<Record<SectionId, Field[]>> = {
     { kind: 'scale', id: 'happiness', label: 'Happiness', low: 'Low', high: 'Very happy' },
     { kind: 'scale', id: 'energyAfterEating', label: 'Energy after eating', low: 'Very sleepy', high: 'Energized' },
     { kind: 'scale', id: 'generalEnergy', label: 'General energy', low: 'Drained', high: 'Full of energy' },
-    { kind: 'choice', id: 'voiceStrength', label: 'Voice', options: [o('steady', 'Steady'), o('deep', 'Deep'), o('weak', 'Weak'), o('strained', 'Tense or shaky')] },
     { kind: 'cravings', id: 'cravings', label: 'Cravings', options: [o(NO_CRAVING, 'Nothing'), o('sweet', 'Sweet'), o('salty', 'Salty'), o('sour', 'Sour'), o('bitter', 'Bitter'), o('spicy', 'Spicy')] },
   ],
 };

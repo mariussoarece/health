@@ -60,10 +60,10 @@ export function Elimination({ day, update }: P) {
           <Panel>
             {list.map((e, i) => {
               const color = colors.find((c) => c.id === e.color);
-              const text = [e.type && STOOL_TYPES[e.type], color?.label].filter(Boolean).join(', ') || 'Add details';
+              const text = [e.type && STOOL_TYPES[e.type], color?.label].filter(Boolean).join(', ') || (kind === 'stool' ? 'Add details' : '');
               return (
                 <View key={e.id} style={i > 0 && s.divided}>
-                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === e.id }} onPress={() => { setOpen(open === e.id ? undefined : e.id); setHeldTime(e.time); }} style={s.entry}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={[title, e.time, text].filter(Boolean).join(', ')} accessibilityState={{ expanded: open === e.id }} onPress={() => { setOpen(open === e.id ? undefined : e.id); setHeldTime(e.time); }} style={s.entry}>
                     <T v="label" style={{ width: 52, fontVariant: ['tabular-nums'] }}>{e.time}</T>
                     {color && <View style={[s.dot, { backgroundColor: color.swatch }]} />}
                     <T style={{ flex: 1 }}>{text}</T>

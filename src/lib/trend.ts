@@ -28,7 +28,7 @@ const HIGH_IS_GOOD = ['happiness', 'energyAfterEating', 'generalEnergy'];
 
 const CHOICE_SCORES: Record<string, Record<string, number>> = {
   throatMucus: { none: 0, little: 0.5, lot: 1 },
-  stuffyNose: { no: 0, yes: 1 },
+  stuffyNose: { no: 0, little: 0.5, yes: 1 },
   darkCircles: { no: 0, yes: 1 },
 };
 /** Only the four usual shades sit on a scale. Other colors belong in the warnings, not in a line. */

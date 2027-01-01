@@ -4,17 +4,18 @@ import type { Day, OrganId, Settings, TraditionId } from './types';
 
 type Organs = Partial<Record<OrganId, number>>;
 type Reading = Partial<Record<TraditionId, string>>;
-export type Sign = { label: string; organs: Organs; reading: Reading };
+/** `weight` is how much it counts when the traditions weigh the day: 1, or 0.5 for "a little". */
+export type Sign = { label: string; organs: Organs; reading: Reading; weight: number };
 
 /**
- * One rule per sign: [text, organs with weight, Ayurveda, Chinese, Unani, Kampo].
+ * One rule per sign: [text, organs with weight, Ayurveda, Chinese, Unani, Kampo, weight of the sign if not 1].
  * Weight 2 highlights an area on its own; weight 1 needs a second sign.
  * Organs count only on signs that at least one tradition reads.
  * Red-flag advice lives in flags.ts, not here.
  */
-type Row = [string, Organs, string?, string?, string?, string?];
-const sign = ([label, organs, a, c, u, j]: Row): Sign => ({
-  label, organs,
+type Row = [string, Organs, string?, string?, string?, string?, number?];
+const sign = ([label, organs, a, c, u, j, weight = 1]: Row): Sign => ({
+  label, organs, weight,
   reading: { ...(a && { ayurveda: a }), ...(c && { chinese: c }), ...(u && { unani: u }), ...(j && { japanese: j }) },
 });
 
@@ -63,7 +64,10 @@ export const CHOICE_RULES: Record<string, Record<string, Row>> = {
     little: ['a little morning mucus', {}, 'kapha', 'damp', 'balgham'],
     lot: ['a lot of morning mucus', { lungs: 1 }, 'kapha', 'damp', 'balgham', 'suitai'],
   },
-  stuffyNose: { yes: ['stuffy nose', { lungs: 1 }, 'kapha', 'damp', 'balgham', 'suitai'] },
+  stuffyNose: {
+    little: ['a slightly stuffy nose', { lungs: 0.5 }, 'kapha', 'damp', 'balgham', 'suitai', 0.5],
+    yes: ['stuffy nose', { lungs: 1 }, 'kapha', 'damp', 'balgham', 'suitai'],
+  },
   eyeWhites: {
     reddish: ['reddish eye whites', { liver: 1 }, 'pitta', 'heat', 'dam'],
     yellowish: ['yellowish eye whites', { liver: 2 }, 'pitta', 'damp', 'safra'],

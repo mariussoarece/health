@@ -1,15 +1,16 @@
+import { router } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
 import { Keyboard, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clock, moveClock } from '../lib/dates';
-import { answersOf, asDay, describe, hasAnswers, recordsOf, saveSection } from '../lib/records';
+import { answersOf, asDay, describe, editRecord, hasAnswers, recordsOf, saveSection } from '../lib/records';
 import { newId, useDay } from '../lib/store';
 import type { Day, SavedRecord, SectionId } from '../lib/types';
 import { Button, C, Panel, Stepper, T, s } from './ui';
 
 type Form = (p: { day: Day; update: (c: (d: Day) => Partial<Day>) => void }) => ReactNode;
 
-/** A section you can save many times a day. Each save keeps its time and empties the form for the next one. */
+/** A section you can save many times a day. Each save keeps its time, empties the form and goes back to the log. */
 export function SavedSection({ id, day: key, form }: { id: SectionId; day: string; form: Form }) {
   const [day, update] = useDay(key);
   const [editing, setEditing] = useState<string>(), [round, setRound] = useState(0);
@@ -26,7 +27,8 @@ export function SavedSection({ id, day: key, form }: { id: SectionId; day: strin
   const change = (r: SavedRecord, c: (old: SavedRecord) => Partial<SavedRecord>) =>
     update((d) => ({ records: d.records.map((x) => (x.id === r.id ? { ...x, ...c(x) } : x)) }));
   const remove = (r: SavedRecord) => { update((d) => ({ records: d.records.filter((x) => x.id !== r.id) })); go(); };
-  const done = (r: SavedRecord) => (hasAnswers(r.values) ? go() : remove(r));
+  const leave = () => { Keyboard.dismiss(); if (router.canGoBack()) router.back(); else router.replace('/'); };
+  const done = (r: SavedRecord) => { if (hasAnswers(r.values)) leave(); else remove(r); };
 
   return (
     <View style={{ flex: 1 }}>
@@ -51,7 +53,7 @@ export function SavedSection({ id, day: key, form }: { id: SectionId; day: strin
         )}
         <View key={`${editing ?? 'new'}-${round}`} style={{ gap: 16 }}>
           {record
-            ? form({ day: asDay(record), update: (c) => change(record, (r) => { const d = asDay(r); return { values: answersOf({ ...d, ...c(d) }, id) }; }) })
+            ? form({ day: asDay(record), update: (c) => change(record, (r) => editRecord(r, c)) })
             : form({ day, update })}
         </View>
       </ScrollView>
@@ -59,7 +61,7 @@ export function SavedSection({ id, day: key, form }: { id: SectionId; day: strin
         <View style={{ width: '100%', maxWidth: 604, alignSelf: 'center' }}>
           {record
             ? <Button label="Done" onPress={() => done(record)} />
-            : <Button label="Save" disabled={!ready} onPress={() => { update((d) => saveSection(d, id, newId(), clock(new Date()))); go(); }} />}
+            : <Button label="Save" disabled={!ready} onPress={() => { update((d) => saveSection(d, id, newId(), clock(new Date()))); leave(); }} />}
         </View>
       </View>
     </View>

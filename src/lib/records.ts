@@ -37,6 +37,13 @@ function cleared(day: Day, section: SectionId): Partial<Day> {
   };
 }
 
+/** Changes a saved record. An answer whose question has since moved to another section stays in it. */
+export function editRecord(r: SavedRecord, change: (d: Day) => Partial<Day>): SavedRecord {
+  const d = asDay(r), next = answersOf({ ...d, ...change(d) }, r.section);
+  const moved = drop(d.choices, (FIELDS[r.section] ?? []).map((f) => f.id));
+  return { ...r, values: trim({ ...next, choices: { ...moved, ...next.choices } }) };
+}
+
 /** Turns the form into a record and empties it. With nothing filled in, nothing changes. */
 export function saveSection(day: Day, section: SectionId, id: string, time: string): Partial<Day> {
   const values = answersOf(day, section);
