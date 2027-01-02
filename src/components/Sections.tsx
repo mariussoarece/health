@@ -36,93 +36,91 @@ export function Questions({ id, day, update }: P & { id: SectionId }) {
   );
 }
 
-export function Elimination({ day, update }: P) {
-  const [open, setOpen] = useState<string>();
+type Entry = StoolEntry & UrineEntry;
+
+/** Time, consistency (stool only) and color of one entry. */
+function EntryFields({ kind, entry, onTime, onChange }: { kind: 'stool' | 'urine'; entry: Entry; onTime: (time: string) => void; onChange: (c: Partial<Entry>) => void }) {
+  return (
+    <>
+      <TimeWheel value={entry.time} onChange={onTime} />
+      {kind === 'stool' && (<>
+        <T v="label">Consistency</T>
+        <Chips options={STOOL_TYPES.slice(1).map((label, n) => ({ id: String(n + 1), label }))} value={entry.type ? String(entry.type) : undefined}
+          onPick={(t) => onChange({ type: Number(t) === entry.type ? undefined : Number(t) })} />
+      </>)}
+      <T v="label">Color</T>
+      <Chips options={kind === 'stool' ? STOOL_COLORS : URINE_COLORS} value={entry.color} onPick={(c) => onChange({ color: c === entry.color ? undefined : c })} />
+    </>
+  );
+}
+
+/** One button opens the form. Once something is chosen, the same button saves the entry and hides the form. */
+function Entries({ kind, title, day, update }: P & { kind: 'stool' | 'urine'; title: string }) {
+  const [draft, setDraft] = useState<Entry & { timed?: boolean }>();
+  const [showSaved, setShowSaved] = useState(false), [open, setOpen] = useState<string>();
   // The open entry keeps its place in the list while its time is being turned.
   const [heldTime, setHeldTime] = useState('');
-  // A new urine entry. It is saved, and its form disappears, when "Add urine" is pressed again.
-  const [draft, setDraft] = useState<UrineEntry & { timed?: boolean }>();
-  const [showSaved, setShowSaved] = useState(false);
-  const add = (kind: 'stool' | 'urine') => {
-    const id = newId(), time = clock(new Date());
-    update((d) => ({ [kind]: [...d[kind], { id, time }] }));
-    setOpen(id); setHeldTime(time);
-  };
-  const edit = (kind: 'stool' | 'urine', id: string, change: Partial<StoolEntry>) =>
-    update((d) => ({ [kind]: (d[kind] as StoolEntry[]).map((e) => (e.id === id ? { ...e, ...change } : e)) }));
-  const remove = (kind: 'stool' | 'urine', id: string) => update((d) => ({ [kind]: (d[kind] as StoolEntry[]).filter((e) => e.id !== id) }));
+  const edit = (id: string, change: Partial<Entry>) => update((d) => ({ [kind]: (d[kind] as Entry[]).map((e) => (e.id === id ? { ...e, ...change } : e)) }));
+  const remove = (id: string) => update((d) => ({ [kind]: (d[kind] as Entry[]).filter((e) => e.id !== id) }));
 
-  const ready = !!draft && (!!draft.color || !!draft.timed);
-  const pressUrine = () => {
+  const ready = !!draft && !!(draft.color || draft.type || draft.timed);
+  const press = () => {
     if (!draft) { setShowSaved(false); setOpen(undefined); setDraft({ id: newId(), time: clock(new Date()) }); return; }
-    const { id, time, color } = draft;
-    if (ready) update((d) => ({ urine: [...d.urine, { id, time, ...(color && { color }) }] }));
+    const { id, time, type, color } = draft;
+    if (ready) update((d) => ({ [kind]: [...d[kind], { id, time, ...(type && { type }), ...(color && { color }) }] }));
     setDraft(undefined);
   };
   /** A wheel that is still turning when the entry is saved reports its time a moment later, so that must reach the saved entry too. */
   const setDraftTime = (id: string, time: string) => {
     setDraft((d) => (d?.id === id ? { ...d, time, timed: true } : d));
-    edit('urine', id, { time });
+    edit(id, { time });
   };
 
-  const place = (e: { id: string; time: string }) => (e.id === open ? heldTime : e.time);
-  const block = (kind: 'stool' | 'urine', title: string) => {
-    const colors = kind === 'stool' ? STOOL_COLORS : URINE_COLORS;
-    const list = [...(day[kind] as (StoolEntry & UrineEntry)[])].sort((a, b) => place(a).localeCompare(place(b)));
-    return (
-      <View style={{ gap: 10 }}>
-        <T v="heading">{title}</T>
-        {list.length > 0 && (kind === 'stool' || showSaved) && (
-          <Panel>
-            {list.map((e, i) => {
-              const color = colors.find((c) => c.id === e.color);
-              const text = [e.type && STOOL_TYPES[e.type], color?.label].filter(Boolean).join(', ') || (kind === 'stool' ? 'Add details' : 'No color');
-              return (
-                <View key={e.id} style={i > 0 && s.divided}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={[title, e.time, text].filter(Boolean).join(', ')} accessibilityState={{ expanded: open === e.id }} onPress={() => { setOpen(open === e.id ? undefined : e.id); setHeldTime(e.time); }} style={s.entry}>
-                    <T v="label" style={{ width: 52, fontVariant: ['tabular-nums'] }}>{e.time}</T>
-                    {color && <View style={[s.dot, { backgroundColor: color.swatch }]} />}
-                    <T style={{ flex: 1 }}>{text}</T>
-                    <T v="small" style={{ color: C.indigo }}>{open === e.id ? 'Close' : 'Edit'}</T>
-                  </Pressable>
-                  {open === e.id && (
-                    <View style={{ gap: 14, paddingBottom: 18 }}>
-                      <TimeWheel value={e.time} onChange={(time) => edit(kind, e.id, { time })} />
-                      {kind === 'stool' && (<>
-                        <T v="label">Consistency</T>
-                        <Chips options={STOOL_TYPES.slice(1).map((label, n) => ({ id: String(n + 1), label }))} value={e.type ? String(e.type) : undefined}
-                          onPick={(t) => edit(kind, e.id, { type: Number(t) === e.type ? undefined : Number(t) })} />
-                      </>)}
-                      <T v="label">Color</T>
-                      <Chips options={colors} value={e.color} onPick={(c) => edit(kind, e.id, { color: c === e.color ? undefined : c })} />
-                      <Pressable accessibilityRole="button" hitSlop={8} onPress={() => remove(kind, e.id)}><T v="label" style={{ color: C.soft }}>Remove this entry</T></Pressable>
-                    </View>
-                  )}
-                </View>
-              );
-            })}
-          </Panel>
-        )}
-        {kind === 'stool' ? <Button quiet label="Add stool" onPress={() => add(kind)} /> : (<>
-          {draft && (
-            <Panel style={{ paddingVertical: 16, gap: 14 }}>
-              <TimeWheel key={draft.id} value={draft.time} onChange={(time) => setDraftTime(draft.id, time)} />
-              <T v="label">Color</T>
-              <Chips options={URINE_COLORS} value={draft.color} onPick={(c) => setDraft((d) => d && { ...d, color: c === d.color ? undefined : c })} />
-            </Panel>
-          )}
-          <Button quiet={!ready} label="Add urine" onPress={pressUrine} />
-          {!draft && list.length > 0 && (
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: showSaved }} hitSlop={8} onPress={() => { setShowSaved(!showSaved); setOpen(undefined); }} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-              <T v="small" style={{ color: C.indigo }}>{showSaved ? 'Hide' : `${list.length} saved. Change`}</T>
-            </Pressable>
-          )}
-        </>)}
-      </View>
-    );
-  };
-  return <>{block('stool', 'Stool')}{block('urine', 'Urine')}</>;
+  const place = (e: Entry) => (e.id === open ? heldTime : e.time);
+  const list = [...(day[kind] as Entry[])].sort((a, b) => place(a).localeCompare(place(b)));
+  return (
+    <View style={{ gap: 10 }}>
+      <T v="heading">{title}</T>
+      {showSaved && list.length > 0 && (
+        <Panel>
+          {list.map((e, i) => {
+            const color = (kind === 'stool' ? STOOL_COLORS : URINE_COLORS).find((c) => c.id === e.color);
+            const text = [e.type && STOOL_TYPES[e.type], color?.label].filter(Boolean).join(', ') || 'Only the time';
+            return (
+              <View key={e.id} style={i > 0 && s.divided}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${e.time}, ${text}`} accessibilityState={{ expanded: open === e.id }} onPress={() => { setOpen(open === e.id ? undefined : e.id); setHeldTime(e.time); }} style={s.entry}>
+                  <T v="label" style={{ width: 52, fontVariant: ['tabular-nums'] }}>{e.time}</T>
+                  {color && <View style={[s.dot, { backgroundColor: color.swatch }]} />}
+                  <T style={{ flex: 1 }}>{text}</T>
+                  <T v="small" style={{ color: C.indigo }}>{open === e.id ? 'Close' : 'Edit'}</T>
+                </Pressable>
+                {open === e.id && (
+                  <View style={{ gap: 14, paddingBottom: 18 }}>
+                    <EntryFields kind={kind} entry={e} onTime={(time) => edit(e.id, { time })} onChange={(c) => edit(e.id, c)} />
+                    <Pressable accessibilityRole="button" hitSlop={8} onPress={() => remove(e.id)}><T v="label" style={{ color: C.soft }}>Remove this entry</T></Pressable>
+                  </View>
+                )}
+              </View>
+            );
+          })}
+        </Panel>
+      )}
+      {draft && (
+        <Panel key={draft.id} style={{ paddingVertical: 16, gap: 14 }}>
+          <EntryFields kind={kind} entry={draft} onTime={(time) => setDraftTime(draft.id, time)} onChange={(c) => setDraft((d) => d && { ...d, ...c })} />
+        </Panel>
+      )}
+      <Button quiet={!ready} label={`Add ${kind}`} onPress={press} />
+      {!draft && list.length > 0 && (
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: showSaved }} hitSlop={8} onPress={() => { setShowSaved(!showSaved); setOpen(undefined); }} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+          <T v="small" style={{ color: C.indigo }}>{showSaved ? 'Hide' : `${list.length} saved. Change`}</T>
+        </Pressable>
+      )}
+    </View>
+  );
 }
+
+export const Elimination = (p: P) => <><Entries kind="stool" title="Stool" {...p} /><Entries kind="urine" title="Urine" {...p} /></>;
 
 export function Physical({ day, update }: P) {
   const [region, setRegion] = useState<string>(), [area, setArea] = useState<string>();
