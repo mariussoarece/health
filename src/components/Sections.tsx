@@ -40,6 +40,9 @@ export function Elimination({ day, update }: P) {
   const [open, setOpen] = useState<string>();
   // The open entry keeps its place in the list while its time is being turned.
   const [heldTime, setHeldTime] = useState('');
+  // A new urine entry. It is saved, and its form disappears, when "Add urine" is pressed again.
+  const [draft, setDraft] = useState<UrineEntry & { timed?: boolean }>();
+  const [showSaved, setShowSaved] = useState(false);
   const add = (kind: 'stool' | 'urine') => {
     const id = newId(), time = clock(new Date());
     update((d) => ({ [kind]: [...d[kind], { id, time }] }));
@@ -49,6 +52,19 @@ export function Elimination({ day, update }: P) {
     update((d) => ({ [kind]: (d[kind] as StoolEntry[]).map((e) => (e.id === id ? { ...e, ...change } : e)) }));
   const remove = (kind: 'stool' | 'urine', id: string) => update((d) => ({ [kind]: (d[kind] as StoolEntry[]).filter((e) => e.id !== id) }));
 
+  const ready = !!draft && (!!draft.color || !!draft.timed);
+  const pressUrine = () => {
+    if (!draft) { setShowSaved(false); setOpen(undefined); setDraft({ id: newId(), time: clock(new Date()) }); return; }
+    const { id, time, color } = draft;
+    if (ready) update((d) => ({ urine: [...d.urine, { id, time, ...(color && { color }) }] }));
+    setDraft(undefined);
+  };
+  /** A wheel that is still turning when the entry is saved reports its time a moment later, so that must reach the saved entry too. */
+  const setDraftTime = (id: string, time: string) => {
+    setDraft((d) => (d?.id === id ? { ...d, time, timed: true } : d));
+    edit('urine', id, { time });
+  };
+
   const place = (e: { id: string; time: string }) => (e.id === open ? heldTime : e.time);
   const block = (kind: 'stool' | 'urine', title: string) => {
     const colors = kind === 'stool' ? STOOL_COLORS : URINE_COLORS;
@@ -56,11 +72,11 @@ export function Elimination({ day, update }: P) {
     return (
       <View style={{ gap: 10 }}>
         <T v="heading">{title}</T>
-        {list.length > 0 && (
+        {list.length > 0 && (kind === 'stool' || showSaved) && (
           <Panel>
             {list.map((e, i) => {
               const color = colors.find((c) => c.id === e.color);
-              const text = [e.type && STOOL_TYPES[e.type], color?.label].filter(Boolean).join(', ') || (kind === 'stool' ? 'Add details' : '');
+              const text = [e.type && STOOL_TYPES[e.type], color?.label].filter(Boolean).join(', ') || (kind === 'stool' ? 'Add details' : 'No color');
               return (
                 <View key={e.id} style={i > 0 && s.divided}>
                   <Pressable accessibilityRole="button" accessibilityLabel={[title, e.time, text].filter(Boolean).join(', ')} accessibilityState={{ expanded: open === e.id }} onPress={() => { setOpen(open === e.id ? undefined : e.id); setHeldTime(e.time); }} style={s.entry}>
@@ -87,7 +103,21 @@ export function Elimination({ day, update }: P) {
             })}
           </Panel>
         )}
-        <Button quiet label={kind === 'stool' ? 'Add stool' : 'Add urine'} onPress={() => add(kind)} />
+        {kind === 'stool' ? <Button quiet label="Add stool" onPress={() => add(kind)} /> : (<>
+          {draft && (
+            <Panel style={{ paddingVertical: 16, gap: 14 }}>
+              <TimeWheel key={draft.id} value={draft.time} onChange={(time) => setDraftTime(draft.id, time)} />
+              <T v="label">Color</T>
+              <Chips options={URINE_COLORS} value={draft.color} onPick={(c) => setDraft((d) => d && { ...d, color: c === d.color ? undefined : c })} />
+            </Panel>
+          )}
+          <Button quiet={!ready} label="Add urine" onPress={pressUrine} />
+          {!draft && list.length > 0 && (
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: showSaved }} hitSlop={8} onPress={() => { setShowSaved(!showSaved); setOpen(undefined); }} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+              <T v="small" style={{ color: C.indigo }}>{showSaved ? 'Hide' : `${list.length} saved. Change`}</T>
+            </Pressable>
+          )}
+        </>)}
       </View>
     );
   };
