@@ -17,7 +17,7 @@ export const toggleCraving = (now: string[], id: string): string[] =>
 
 export const SECTIONS: { id: SectionId; title: string; hint: string }[] = [
   { id: 'food', title: 'Food & Hydration', hint: 'What you ate and drank, hour by hour' },
-  { id: 'mental', title: 'Thoughts', hint: 'Your day in words, mood, energy, cravings' },
+  { id: 'mental', title: 'Thoughts', hint: 'Your day in words, mood, energy, vision, cravings' },
   { id: 'externals', title: 'Externals', hint: 'Lips, skin, tongue, eyes, voice' },
   { id: 'internals', title: 'Internals', hint: 'Throat, nose, whites of the eyes' },
   { id: 'vitals', title: 'Vitals', hint: 'From your watch, or typed in' },
@@ -52,6 +52,7 @@ export const FIELDS: Partial<Record<SectionId, Field[]>> = {
     { kind: 'scale', id: 'happiness', label: 'Happiness', low: 'Low', high: 'Very happy' },
     { kind: 'scale', id: 'energyAfterEating', label: 'Energy after eating', low: 'Very sleepy', high: 'Energized' },
     { kind: 'scale', id: 'generalEnergy', label: 'General energy', low: 'Drained', high: 'Full of energy' },
+    { kind: 'choice', id: 'vision', label: 'Vision', options: [o('clear', 'Clear'), o('blurry', 'Blurry'), o('tired', 'Tired'), o('light', 'Sensitive to light'), o('double', 'Double')] },
     { kind: 'cravings', id: 'cravings', label: 'Cravings', options: [o(NO_CRAVING, 'Nothing'), o('sweet', 'Sweet'), o('salty', 'Salty'), o('sour', 'Sour'), o('bitter', 'Bitter'), o('spicy', 'Spicy')] },
   ],
 };

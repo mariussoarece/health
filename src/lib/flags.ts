@@ -52,6 +52,11 @@ export function readFlags(day: Day, gap?: StoolGap): Flag[] {
   if (day.choices.eyeWhites === 'yellowish' || day.choices.skin === 'yellowish')
     now('Yellow eyes or skin', 'Contact a doctor today.');
 
+  if (day.choices.vision === 'double')
+    now('Double vision', 'If it is new or came on suddenly, call emergency services now, above all with a severe headache, weakness, numbness, a drooping face or trouble speaking. Otherwise contact a doctor today.');
+  if (day.choices.vision === 'blurry')
+    soon('Blurry vision', 'If it came on suddenly, or comes with eye pain, a severe headache, weakness or trouble speaking, call emergency services now. If it keeps coming back, have your eyes checked by a doctor.');
+
   if (gap?.level === 3) soon('Constipation', 'More than three days without a stool. Water, fiber and walking often help. Get medical help now if you also have strong belly pain, vomiting, a swollen belly or cannot pass gas. See a doctor if it keeps coming back.');
 
   const lump = Object.values(day.abdomen).includes('lump'), belly = Object.values(day.abdomen).includes('painful') || day.pain.abdomen >= 4;

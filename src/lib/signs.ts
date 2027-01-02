@@ -78,6 +78,12 @@ export const CHOICE_RULES: Record<string, Record<string, Row>> = {
     sunken: ['sunken eyes', {}, 'vata', 'dry', 'sauda', 'kekkyo'],
   },
   darkCircles: { yes: ['dark circles', { kidneys: 1 }, 'vata', 'kidney', 'sauda', 'oketsu'] },
+  vision: {
+    blurry: ['blurry vision', { liver: 1 }, 'vata', 'blood', undefined, 'kekkyo'],
+    tired: ['tired vision', { liver: 1 }, 'vata', 'blood', undefined, 'kekkyo'],
+    light: ['sensitivity to light', { liver: 1 }, 'pitta', 'heat'],
+    double: ['double vision', {}], // For the warnings, not for a traditional reading.
+  },
   voiceStrength: {
     weak: ['weak voice', { lungs: 1 }, 'vata', 'spleenQi', 'balgham', 'kikyo'],
     strained: ['tense or shaky voice', {}, 'vata', 'liverQi', 'sauda', 'kiutsu'],

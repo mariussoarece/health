@@ -83,7 +83,7 @@ describe('report', () => {
         { glucose: 130 }, { glucose: 260 }, { temperature: 34 }, { temperature: 38.5 }, { temperature: 40 }, { heartRate: 35 }, { heartRate: 130 }, { breathing: 28 }].map((manual) => ({ manual })),
       ...['black', 'red', 'pale'].map((color) => ({ stool: [{ id: 'a', time: '07:00', color }] })),
       ...['red', 'brown'].map((color) => ({ urine: [{ id: 'a', time: '07:00', color }] })),
-      { choices: { skin: 'yellowish' } }, { abdomen: { navel: 'lump' } }, { abdomen: { navel: 'painful' } }, { pain: { chest: 5, head: 9 } }, { scales: { happiness: 1 } },
+      { choices: { skin: 'yellowish' } }, { choices: { vision: 'double' } }, { choices: { vision: 'blurry' } }, { abdomen: { navel: 'lump' } }, { abdomen: { navel: 'painful' } }, { pain: { chest: 5, head: 9 } }, { scales: { happiness: 1 } },
     ];
     for (const d of days) {
       const found = buildReport(day(d), settings).flags;
@@ -98,6 +98,7 @@ describe('report', () => {
     expect(flags({ manual: { systolic: 180, diastolic: 120 } })).toEqual(['Blood pressure well above the usual range']);
     expect(flags({ manual: { systolic: 181 } })).toEqual(['Very high blood pressure']);
     expect(flags({ manual: { oxygen: 89 } })).toEqual(['Low oxygen']);
+    expect(['clear', 'tired', 'light', 'blurry', 'double'].map((vision) => flags({ choices: { vision } }))).toEqual([[], [], [], ['Blurry vision'], ['Double vision']]);
     expect(flags({ pain: { chest: 1 } })).toEqual(['Chest pain']);
     expect(flags({ stool: [{ id: 'a', time: '07:00', color: 'black' }] })).toEqual(['Black stool']);
     expect(flags({ choices: { eyeWhites: 'yellowish' }, scales: { happiness: 2 } })).toEqual(['Yellow eyes or skin', 'A hard day']);
