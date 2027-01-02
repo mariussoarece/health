@@ -54,10 +54,10 @@ function EntryFields({ kind, entry, onTime, onChange }: { kind: 'stool' | 'urine
   );
 }
 
-/** One button opens the form. Once something is chosen, the same button saves the entry and hides the form. */
+/** One button opens the form. Once something is chosen, the same button saves the entry and hides the form. Saved entries stay listed above it. */
 function Entries({ kind, title, day, update }: P & { kind: 'stool' | 'urine'; title: string }) {
   const [draft, setDraft] = useState<Entry & { timed?: boolean }>();
-  const [showSaved, setShowSaved] = useState(false), [open, setOpen] = useState<string>();
+  const [open, setOpen] = useState<string>();
   // The open entry keeps its place in the list while its time is being turned.
   const [heldTime, setHeldTime] = useState('');
   const edit = (id: string, change: Partial<Entry>) => update((d) => ({ [kind]: (d[kind] as Entry[]).map((e) => (e.id === id ? { ...e, ...change } : e)) }));
@@ -65,7 +65,7 @@ function Entries({ kind, title, day, update }: P & { kind: 'stool' | 'urine'; ti
 
   const ready = !!draft && !!(draft.color || draft.type || draft.timed);
   const press = () => {
-    if (!draft) { setShowSaved(false); setOpen(undefined); setDraft({ id: newId(), time: clock(new Date()) }); return; }
+    if (!draft) { setOpen(undefined); setDraft({ id: newId(), time: clock(new Date()) }); return; }
     const { id, time, type, color } = draft;
     if (ready) update((d) => ({ [kind]: [...d[kind], { id, time, ...(type && { type }), ...(color && { color }) }] }));
     setDraft(undefined);
@@ -81,7 +81,7 @@ function Entries({ kind, title, day, update }: P & { kind: 'stool' | 'urine'; ti
   return (
     <View style={{ gap: 10 }}>
       <T v="heading">{title}</T>
-      {showSaved && list.length > 0 && (
+      {list.length > 0 && (
         <Panel>
           {list.map((e, i) => {
             const color = (kind === 'stool' ? STOOL_COLORS : URINE_COLORS).find((c) => c.id === e.color);
@@ -111,11 +111,6 @@ function Entries({ kind, title, day, update }: P & { kind: 'stool' | 'urine'; ti
         </Panel>
       )}
       <Button quiet={!ready} label={`Add ${kind}`} onPress={press} />
-      {!draft && list.length > 0 && (
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: showSaved }} hitSlop={8} onPress={() => { setShowSaved(!showSaved); setOpen(undefined); }} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-          <T v="small" style={{ color: C.indigo }}>{showSaved ? 'Hide' : `${list.length} saved. Change`}</T>
-        </Pressable>
-      )}
     </View>
   );
 }
